@@ -1,0 +1,46 @@
+name: CI
+
+# Runs on every push and pull request, so a change is tested before it is
+# merged and deployed. Runs on GitHub's runners, never on the NAS.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch supersedes the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Typecheck of scraper/ and web/; the scraper's Vitest suite with coverage
+  # (it needs no database, so it runs as the shared workflow's "client" job);
+  # schema.sql and migrate.sql on a fresh Postgres, migrate.sql again (must be a
+  # no-op), unique migration numbers and scraper/migrations twice.
+  ci:
+    name: Scraper and web
+    uses: shelly-nas/shared-workflows/.github/workflows/ci-node-postgres.yml@main
+    with:
+      node_version: '20'
+      typecheck_projects: '["scraper", "web"]'
+      client_directory: scraper
+      # Coverage minimum in %: the level when CI was added (45% of statements),
+      # to be raised towards the 80% standard (skill `testen`).
+      client_coverage_threshold: '45'
+      server_directory: scraper
+      db_user: supermarket_user
+      db_name: supermarket
+      init_sql: database/src/schema.sql
+      # Applied after schema.sql like in the database image; must be idempotent.
+      seed_sql: database/src/migrate.sql
+      seed_check_table: products
+      migrations_directory: scraper/migrations
+      migrate_command: >-
+        node -e "const M = require('./dist/data/PostgresDataManager').default;
+        const m = new M();
+        require('./dist/data/Migrations').runMigrations(m.db)
+        .then(() => m.close()).then(() => process.exit(0))
+        .catch((e) => { console.error(e); process.exit(1); })"
