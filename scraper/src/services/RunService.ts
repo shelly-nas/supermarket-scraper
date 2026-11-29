@@ -6,6 +6,7 @@ import ApiClient from "../clients/ApiClient";
 import { getCatalogClient, getSupermarketClient } from "../utils/ConfigHelper";
 import { nextRunAfterExpiry, retryAfter } from "../utils/Schedule";
 import { scraperLogger, serverLogger } from "../utils/Logger";
+import { publicCache } from "../utils/ResponseCache";
 
 export class RunInProgressError extends Error {}
 
@@ -107,6 +108,9 @@ class RunService {
         errors.push(`Saving offers: ${messageOf(error)}`);
       }
     }
+
+    // The public API's counts of products and offers are stale now.
+    publicCache.clear();
 
     const failed = errors.length > 0;
     await this.dataManager.getScraperRunController().finishRun(run.id, {

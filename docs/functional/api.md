@@ -158,7 +158,10 @@ interface SupermarketStatus {
 Read-only endpoints used by the Baskit app. They never expose scraper triggers,
 run logs or scheduler management and use camelCase fields. Every product gets
 at most one current discount: the cheapest active, non-expired one. Responses
-carry `Cache-Control: public, max-age=60`.
+carry `Cache-Control: public, max-age=60`. The counts behind `/supermarkets` and
+`/categories` are kept in memory for at most 10 minutes and dropped after every
+run, so they are at most that old between runs. Name search uses a trigram
+index (migration 011), and `POST /compare` matches up to 8 list items at a time.
 
 | Endpoint | Description |
 | -------- | ----------- |
