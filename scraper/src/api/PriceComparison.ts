@@ -1,4 +1,5 @@
 import PostgresDataContext from "../data/PostgresDataContext";
+import { mapWithLimit } from "../utils/Concurrency";
 import {
   CURRENT_DISCOUNT_JOIN,
   PRODUCT_COLUMNS,
@@ -32,6 +33,8 @@ export interface CompareItem {
 }
 
 export const MAX_COMPARE_ITEMS = 100;
+// Items matched at the same time; the pool has 20 connections.
+const COMPARE_PARALLEL = 8;
 const MAX_QUERY_TOKENS = 8;
 
 function escapeLike(value: string): string {
@@ -128,9 +131,9 @@ export async function compareList(
 ) {
   const names = supermarketNames.length > 0 ? supermarketNames : SUPERMARKETS.map((s) => s.name);
 
-  // matches[itemIndex][supermarketName] = { row, match }
-  const matches: Map<string, { row: any; match: MatchKind }>[] = [];
-  for (const item of items) {
+  // matches[itemIndex][supermarketName] = { row, match }. Items are matched
+  // side by side (each is a few queries), leaving pool connections for others.
+  const matches = await mapWithLimit(items, COMPARE_PARALLEL, async (item) => {
     const perSupermarket = new Map<string, { row: any; match: MatchKind }>();
 
     if (item.productId !== undefined) {
@@ -160,8 +163,8 @@ export async function compareList(
       }
     }
 
-    matches.push(perSupermarket);
-  }
+    return perSupermarket;
+  });
 
   const supermarkets = names.map((name) => {
     let total = 0;

@@ -15,6 +15,7 @@ import {
 } from "./ProductSearch";
 import { formatQuantity, pricePerUnit } from "../utils/Quantity";
 import { compareList, CompareItem, MAX_COMPARE_ITEMS } from "./PriceComparison";
+import { publicCache } from "../utils/ResponseCache";
 import { findSameProducts } from "./SameProducts";
 import ImageProxy from "./ImageProxy";
 
@@ -58,6 +59,14 @@ router.get("/health", (req: Request, res: Response) => {
 // List supermarkets with the number of active discounts per supermarket
 router.get("/supermarkets", async (req: Request, res: Response) => {
   try {
+    res.status(200).json(await publicCache.get("supermarkets", loadSupermarkets));
+  } catch (error: any) {
+    serverLogger.error(`Public API: error fetching supermarkets: ${error.message}`);
+    res.status(500).json({ error: "Failed to fetch supermarkets" });
+  }
+});
+
+async function loadSupermarkets() {
     const result = await dataManager.db.query(
       `SELECT p.supermarket,
               COUNT(d.id) AS active_discounts,
@@ -74,7 +83,7 @@ router.get("/supermarkets", async (req: Request, res: Response) => {
        FROM products WHERE in_catalog = true GROUP BY supermarket`
     );
 
-    const supermarkets = SUPERMARKETS.map((sm) => {
+    return SUPERMARKETS.map((sm) => {
       const row = result.rows.find((r: any) => r.supermarket === sm.name);
       const catalogRow = catalog.rows.find((r: any) => r.supermarket === sm.name);
       return {
@@ -87,13 +96,7 @@ router.get("/supermarkets", async (req: Request, res: Response) => {
         catalogUpdated: catalogRow?.updated ?? null,
       };
     });
-
-    res.status(200).json(supermarkets);
-  } catch (error: any) {
-    serverLogger.error(`Public API: error fetching supermarkets: ${error.message}`);
-    res.status(500).json({ error: "Failed to fetch supermarkets" });
-  }
-});
+}
 
 // List categories of active discounts, optionally filtered by supermarket
 router.get("/categories", async (req: Request, res: Response) => {
@@ -107,19 +110,20 @@ router.get("/categories", async (req: Request, res: Response) => {
       filter = `AND p.supermarket = ANY($${params.length})`;
     }
 
-    const result = await dataManager.db.query(
-      `SELECT p.category, COUNT(*) AS count
-       FROM products p
-       ${CURRENT_DISCOUNT_JOIN}
-       WHERE ${scopeFilter(scope)} ${filter}
-       GROUP BY p.category
-       ORDER BY p.category ASC`,
-      params
-    );
-
-    res.status(200).json(
-      result.rows.map((r: any) => ({ name: r.category, count: parseInt(r.count, 10) }))
-    );
+    const key = `categories:${scope}:${supermarkets.join(",")}`;
+    const categories = await publicCache.get(key, async () => {
+      const result = await dataManager.db.query(
+        `SELECT p.category, COUNT(*) AS count
+         FROM products p
+         ${CURRENT_DISCOUNT_JOIN}
+         WHERE ${scopeFilter(scope)} ${filter}
+         GROUP BY p.category
+         ORDER BY p.category ASC`,
+        params
+      );
+      return result.rows.map((r: any) => ({ name: r.category, count: parseInt(r.count, 10) }));
+    });
+    res.status(200).json(categories);
   } catch (error: any) {
     serverLogger.error(`Public API: error fetching categories: ${error.message}`);
     res.status(500).json({ error: "Failed to fetch categories" });
