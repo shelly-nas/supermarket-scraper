@@ -3,6 +3,7 @@ import ProductModel from "../models/ProductModel";
 import { scraperLogger } from "../utils/Logger";
 import { Quantity, QuantityUnit } from "../utils/Quantity";
 import { matchFields, sameQuantity } from "../utils/ProductMatch";
+import { categorize } from "../utils/BaskitCategory";
 
 /** Permanent article numbers and pack quantity of an offer, to find its catalog row. */
 export interface ArticleLink {
@@ -288,6 +289,29 @@ class PostgresProductController {
       );
       total += rows.rows.length;
     }
+  }
+
+  /**
+   * Gives every product its Baskit category (utils/BaskitCategory.ts). All
+   * products at once: the name model learns from every supermarket. Writes
+   * only the rows that change; returns how many did.
+   */
+  async updateBaskitCategories(batchSize = 5000): Promise<number> {
+    const rows = await this.db.query<{ id: number; name: string; category: string; baskit_category: string | null }>(
+      "SELECT id, name, category, baskit_category FROM products"
+    );
+    const categories = categorize(rows.rows);
+    const changed = rows.rows.filter((row) => categories.get(row) !== row.baskit_category);
+    for (let i = 0; i < changed.length; i += batchSize) {
+      const batch = changed.slice(i, i + batchSize);
+      await this.db.query(
+        `UPDATE products p SET baskit_category = f.key
+         FROM UNNEST($1::int[], $2::text[]) AS f(id, key)
+         WHERE p.id = f.id`,
+        [batch.map((row) => row.id), batch.map((row) => categories.get(row))]
+      );
+    }
+    return changed.length;
   }
 
   /**

@@ -26,8 +26,10 @@ function setup(opts: {
 }) {
   const finished: any[] = [];
   const scheduled: any[] = [];
+  const updateBaskitCategories = vi.fn().mockResolvedValue(0);
   const dataManager = {
     db: {},
+    getProductController: () => ({ updateBaskitCategories }),
     getScraperRunController: () => ({
       createRun: vi.fn().mockResolvedValue({ id: 7, startedAt: new Date("2026-12-01T03:00:00Z") }),
       finishRun: vi.fn(async (_id: number, outcome: any) => finished.push(outcome)),
@@ -37,6 +39,7 @@ function setup(opts: {
     }),
     addProductDb: vi.fn().mockResolvedValue({ created: 1, updated: 1 }),
     addDiscountDb: vi.fn().mockResolvedValue({ created: 2, skipped: 0 }),
+    updateBaskitCategories,
   };
   const catalogClient =
     opts.catalog === null
@@ -96,6 +99,14 @@ describe("one run per supermarket", () => {
     // Next run from the end of the offers (utils/Schedule.ts decides the time).
     expect(scheduled[0].expire).toEqual(new Date(END));
     expect(Math.abs(scheduled[0].at.getTime() - nextRunAfterExpiry(new Date(END)).at.getTime())).toBeLessThan(60000);
+  });
+
+  it("gives the products their Baskit category after the run; a failure there leaves the run successful", async () => {
+    const { run, finished, dataManager } = setup({ catalog: { offers: true } });
+    dataManager.updateBaskitCategories.mockRejectedValueOnce(new Error("timeout"));
+    await run();
+    expect(dataManager.updateBaskitCategories).toHaveBeenCalledTimes(1);
+    expect(finished[0].status).toBe("success");
   });
 
   it("uses the offers client when the assortment does not carry the offers", async () => {
