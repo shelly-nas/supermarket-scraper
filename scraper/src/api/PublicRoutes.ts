@@ -16,6 +16,7 @@ import {
 import { formatQuantity, pricePerUnit } from "../utils/Quantity";
 import { compareList, CompareItem, MAX_COMPARE_ITEMS } from "./PriceComparison";
 import { publicCache } from "../utils/ResponseCache";
+import { BASKIT_CATEGORIES } from "../utils/BaskitCategory";
 import { findSameProducts } from "./SameProducts";
 import ImageProxy from "./ImageProxy";
 
@@ -131,12 +132,52 @@ router.get("/categories", async (req: Request, res: Response) => {
 });
 
 /**
+ * Baskit's own categories, in shop order, with the number of products in
+ * each (only categories that have products). Same filters as /categories.
+ */
+router.get("/baskit-categories", async (req: Request, res: Response) => {
+  try {
+    const supermarkets = parseSupermarkets(req.query.supermarket);
+    const scope = parseScope(req.query.scope);
+    const params: any[] = [];
+    let filter = "";
+    if (supermarkets.length > 0) {
+      params.push(supermarkets);
+      filter = `AND p.supermarket = ANY($${params.length})`;
+    }
+
+    const key = `baskit-categories:${scope}:${supermarkets.join(",")}`;
+    const categories = await publicCache.get(key, async () => {
+      const result = await dataManager.db.query(
+        `SELECT p.baskit_category, COUNT(*) AS count
+         FROM products p
+         ${CURRENT_DISCOUNT_JOIN}
+         WHERE ${scopeFilter(scope)} AND p.baskit_category IS NOT NULL ${filter}
+         GROUP BY p.baskit_category`,
+        params
+      );
+      const counts = new Map(result.rows.map((r: any) => [r.baskit_category, parseInt(r.count, 10)]));
+      return BASKIT_CATEGORIES.filter((c) => counts.has(c.key)).map((c) => ({
+        key: c.key,
+        name: c.name,
+        count: counts.get(c.key),
+      }));
+    });
+    res.status(200).json(categories);
+  } catch (error: any) {
+    serverLogger.error(`Public API: error fetching Baskit categories: ${error.message}`);
+    res.status(500).json({ error: "Failed to fetch categories" });
+  }
+});
+
+/**
  * Search products.
  *
  * Query params:
  *   q            free text; every word must appear in the product name (case-insensitive)
  *   supermarket  comma separated supermarket keys (see /supermarkets)
  *   category     exact category name
+ *   baskitCategory  a key from /baskit-categories
  *   scope        offers (default): only products on offer; all: also catalog products
  *   sort         relevance (default) | price | discount | expiry | name
  *   limit        page size, 1..100 (default 25)
@@ -153,6 +194,7 @@ router.get("/search", async (req: Request, res: Response) => {
       q,
       supermarkets: parseSupermarkets(req.query.supermarket),
       category: category || undefined,
+      baskitCategory: String(req.query.baskitCategory ?? "").trim() || undefined,
       sort: String(req.query.sort ?? "relevance"),
       scope: parseScope(req.query.scope),
       limit,
@@ -255,7 +297,7 @@ router.get("/products/:id", async (req: Request, res: Response) => {
 
   try {
     const productResult = await dataManager.db.query(
-      `SELECT id, name, category, supermarket, product_url, updated_at,
+      `SELECT id, name, category, baskit_category, supermarket, product_url, updated_at,
               brand, unit_size, image_url, regular_price, price_source, unit_price, in_catalog,
               quantity_value, quantity_unit, ean, match_brand, match_tokens
        FROM products WHERE id = $1`,
@@ -304,6 +346,7 @@ router.get("/products/:id", async (req: Request, res: Response) => {
       name: product.name,
       brand: product.brand ?? null,
       category: product.category,
+      baskitCategory: product.baskit_category ?? null,
       supermarket: { key: toKey(product.supermarket), name: product.supermarket },
       productUrl: product.product_url ?? null,
       imageUrl: product.image_url ?? null,

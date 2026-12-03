@@ -139,6 +139,7 @@ erDiagram
 | id          | SERIAL       | PRIMARY KEY   | Auto-incrementing ID          |
 | name        | VARCHAR(500) | NOT NULL      | Product name                  |
 | category    | VARCHAR(255) | NOT NULL      | Product category              |
+| baskit_category | VARCHAR(20) | NULLABLE    | Baskit category key (FR-009, migration 012) |
 | supermarket | VARCHAR(255) | NOT NULL      | Supermarket name                                        |
 | product_url | TEXT         | NULLABLE      | Direct URL to the offer page on the supermarket website |
 | created_at  | TIMESTAMP    | DEFAULT NOW() | First time product was seen   |
@@ -155,6 +156,7 @@ erDiagram
 - `idx_product_supermarket` on `supermarket`
 - `idx_product_name_supermarket` on `(name, supermarket)`
 - `idx_product_category_supermarket` on `(category, supermarket)`
+- `idx_products_baskit_category` on `baskit_category`
 - `idx_product_name_fulltext` on `to_tsvector('english', name)` (GIN index)
 
 **Business Rules:**

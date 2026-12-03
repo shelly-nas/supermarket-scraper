@@ -109,6 +109,13 @@ class RunService {
       }
     }
 
+    try {
+      await this.dataManager.getProductController().updateBaskitCategories();
+    } catch (error) {
+      // The products are stored; their Baskit category follows on the next run.
+      serverLogger.error(`Baskit categories after run ${run.id}: ${messageOf(error)}`);
+    }
+
     // The public API's counts of products and offers are stale now.
     publicCache.clear();
 

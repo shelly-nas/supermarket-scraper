@@ -26,6 +26,8 @@ export interface SearchOptions {
   /** Supermarket display names (not keys). */
   supermarkets: string[];
   category?: string;
+  /** A Baskit category key (utils/BaskitCategory.ts). */
+  baskitCategory?: string;
   sort: string;
   scope: SearchScope;
   limit: number;
@@ -86,7 +88,7 @@ export const CURRENT_DISCOUNT_JOIN = `
 
 /** Product and current discount columns that mapSearchRow reads (products `p`, discount `d`). */
 export const PRODUCT_COLUMNS = `
-  p.id, p.name, p.category, p.supermarket, p.product_url, p.updated_at,
+  p.id, p.name, p.category, p.baskit_category, p.supermarket, p.product_url, p.updated_at,
   p.brand, p.unit_size, p.image_url, p.regular_price, p.price_source,
   p.quantity_value, p.quantity_unit, p.ean, p.match_brand, p.match_tokens,
   p.unit_price AS catalog_unit_price, p.in_catalog,
@@ -131,6 +133,11 @@ export async function searchProducts(
   if (options.category) {
     params.push(options.category);
     where.push(`p.category = $${params.length}`);
+  }
+
+  if (options.baskitCategory) {
+    params.push(options.baskitCategory);
+    where.push(`p.baskit_category = $${params.length}`);
   }
 
   const whereSql = where.join(" AND ");
@@ -233,6 +240,8 @@ export function mapSearchRow(row: any) {
     name: row.name,
     brand: row.brand ?? null,
     category: row.category,
+    /** Baskit's own category key, the same at every supermarket; null until it is set. */
+    baskitCategory: row.baskit_category ?? null,
     supermarket: { key: supermarketKey(row.supermarket), name: row.supermarket },
     productUrl: row.product_url ?? null,
     /** The image at the supermarket; imageProxyUrl serves the same image cached by this API. */

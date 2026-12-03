@@ -5,6 +5,7 @@ import PostgresDataManager from "./data/PostgresDataManager";
 import SchedulerService from "./services/SchedulerService";
 import routes from "./api/Routes";
 import { runMigrations } from "./data/Migrations";
+import { publicCache } from "./utils/ResponseCache";
 import publicRoutes from "./api/PublicRoutes";
 import { createRunRoutes } from "./api/RunRoutes";
 import RunService from "./services/RunService";
@@ -92,6 +93,16 @@ async function startServer() {
     const dataManager = new PostgresDataManager();
     const scheduler = new SchedulerService(dataManager, runService);
     scheduler.start();
+
+    // After a deploy the rules may have changed; the API serves meanwhile.
+    dataManager
+      .getProductController()
+      .updateBaskitCategories()
+      .then((changed) => {
+        if (changed > 0) serverLogger.info(`Set the Baskit category of ${changed} products`);
+        publicCache.clear();
+      })
+      .catch((error) => serverLogger.error(`Setting Baskit categories failed: ${error.message}`));
   });
 }
 

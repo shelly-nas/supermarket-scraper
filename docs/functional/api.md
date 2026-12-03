@@ -158,8 +158,8 @@ interface SupermarketStatus {
 Read-only endpoints used by the Baskit app. They never expose scraper triggers,
 run logs or scheduler management and use camelCase fields. Every product gets
 at most one current discount: the cheapest active, non-expired one. Responses
-carry `Cache-Control: public, max-age=60`. The counts behind `/supermarkets` and
-`/categories` are kept in memory for at most 10 minutes and dropped after every
+carry `Cache-Control: public, max-age=60`. The counts behind `/supermarkets`,
+`/categories` and `/baskit-categories` are kept in memory for at most 10 minutes and dropped after every
 run, so they are at most that old between runs. Name search uses a trigram
 index (migration 011), and `POST /compare` matches up to 8 list items at a time.
 
@@ -167,7 +167,8 @@ index (migration 011), and `POST /compare` matches up to 8 list items at a time.
 | -------- | ----------- |
 | `GET /api/public/v1/health` | Health check |
 | `GET /api/public/v1/supermarkets` | All supermarkets with `key`, `name`, `activeDiscounts`, `lastUpdated`, `expireDate`, `catalogProducts`, `catalogUpdated` |
-| `GET /api/public/v1/categories?supermarket=&scope=` | Categories with counts for the given scope |
+| `GET /api/public/v1/categories?supermarket=&scope=` | The supermarkets' own categories with counts for the given scope |
+| `GET /api/public/v1/baskit-categories?supermarket=&scope=` | Baskit's categories (FR-009) that have products, in shop order: `{ key, name, count }` |
 | `GET /api/public/v1/search` | Paginated search (see below) |
 | `GET /api/public/v1/products/:id` | Product with the item fields below (`brand`, `imageUrl`, `imageProxyUrl`, `ean`, `quantity`, `packSize`), `price`, `catalog`, `currentDiscount`, up to 50 discount `history` entries, up to 100 `priceHistory` entries and `sameProduct`: the same product at other supermarkets (search item shape, cheapest first, FR-008) |
 | `GET /api/public/v1/images/:id` | The product's image through the cached image proxy (FR-008.6); `404` without image, `Cache-Control: public, max-age=604800`, `ETag` |
@@ -180,6 +181,7 @@ Search query parameters:
 | `q` | Free text; every word must occur in the product name (case-insensitive, LIKE wildcards are escaped) |
 | `supermarket` | Comma separated supermarket keys (`albert-heijn,dirk,...`) |
 | `category` | Exact category name |
+| `baskitCategory` | A Baskit category key (`produce`, `dairy`, ...; see `/baskit-categories`) |
 | `scope` | `offers` (default): only products with a current discount. `all`: also catalog products at their regular price |
 | `sort` | `relevance` (default: exact > whole word > prefix > word prefix > contains, then price), `price` (effective price), `discount`, `expiry`, `name` |
 | `limit` / `offset` | Page size 1-100 (default 25) and offset |
@@ -195,6 +197,7 @@ interface SearchResponse {
     name: string;
     brand: string | null;
     category: string;
+    baskitCategory: string | null; // FR-009; null until it is set after a deploy or run
     supermarket: { key: string; name: string };
     productUrl: string | null;
     imageUrl: string | null;      // the image at the supermarket
