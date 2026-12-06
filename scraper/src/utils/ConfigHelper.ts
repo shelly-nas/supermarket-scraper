@@ -5,6 +5,7 @@ import HoogvlietApiClient from "../clients/HoogvlietApiClient";
 import JumboApiClient from "../clients/JumboApiClient";
 import LidlApiClient from "../clients/LidlApiClient";
 import PlusApiClient from "../clients/PlusApiClient";
+import ReclamefolderApiClient from "../clients/ReclamefolderApiClient";
 import ApiClient from "../clients/ApiClient";
 import CatalogClient from "../clients/catalog/CatalogClient";
 import AhCatalogClient from "../clients/catalog/AhCatalogClient";
@@ -43,6 +44,11 @@ export function getSupermarketClient(name: string): ApiClient {
       return new LidlApiClient();
     case "PLUS":
       return new PlusApiClient();
+    // Drugstores: folder offers from reclamefolder.nl, no assortment scraper.
+    case "Etos":
+    case "Kruidvat":
+    case "Trekpleister":
+      return new ReclamefolderApiClient(name);
     default:
       serverLogger.error(
         "Supermarket client not found for: " + name

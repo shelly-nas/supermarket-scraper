@@ -82,7 +82,7 @@ Starts a run of the supermarket in the background: its full assortment and its o
 
 **Parameters:**
 
-- `:supermarket` - One of: `albert-heijn`, `aldi`, `dirk`, `hoogvliet`, `jumbo`, `lidl`, `plus`
+- `:supermarket` - One of: `albert-heijn`, `aldi`, `dirk`, `hoogvliet`, `jumbo`, `lidl`, `plus`, `etos`, `kruidvat`, `trekpleister`
 
 **Responses:**
 
@@ -166,7 +166,7 @@ index (migration 011), and `POST /compare` matches up to 8 list items at a time.
 | Endpoint | Description |
 | -------- | ----------- |
 | `GET /api/public/v1/health` | Health check |
-| `GET /api/public/v1/supermarkets` | All supermarkets with `key`, `name`, `activeDiscounts`, `lastUpdated`, `expireDate`, `catalogProducts`, `catalogUpdated` |
+| `GET /api/public/v1/supermarkets` | All shops with `key`, `name`, `kind` (`supermarket` or `drugstore`), `activeDiscounts`, `lastUpdated`, `expireDate`, `catalogProducts`, `catalogUpdated` |
 | `GET /api/public/v1/categories?supermarket=&scope=` | The supermarkets' own categories with counts for the given scope |
 | `GET /api/public/v1/baskit-categories?supermarket=&scope=` | Baskit's categories (FR-009) that have products, in shop order: `{ key, name, count }` |
 | `GET /api/public/v1/search` | Paginated search (see below) |

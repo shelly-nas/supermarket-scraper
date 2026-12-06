@@ -43,7 +43,11 @@ INSERT INTO demo_offers VALUES
   ('Chips naturel 200g',              'Snacks',                'Aldi',         'https://www.aldi.nl/aanbiedingen', 1.49, 0.99, NULL,       '',               5),
   ('Koffiepads regular 36 stuks',     'Koffie en thee',        'Aldi',         'https://www.aldi.nl/aanbiedingen', 3.49, 2.49, NULL,       '',               5),
   ('Bananen 1kg',                     'Groente en fruit',      'Hoogvliet',    'https://www.hoogvliet.com/aanbiedingen', 1.69, 1.19, '€1.19/kg', '',     1),
-  ('Hoogvliet Kaas jong belegen 500g','Kaas',                  'Hoogvliet',    'https://www.hoogvliet.com/aanbiedingen', 6.49, 4.49, '€8.98/kg', '',     1);
+  ('Hoogvliet Kaas jong belegen 500g','Kaas',                  'Hoogvliet',    'https://www.hoogvliet.com/aanbiedingen', 6.49, 4.49, '€8.98/kg', '',     1),
+  ('Andrélon shampoo 2 x 300 ml',     'Drogisterij',           'Kruidvat',     'https://www.kruidvat.nl/acties', 9.98, 4.99, NULL,         '1+1 gratis',     7),
+  ('Oral-B tandpasta 75 ml',          'Drogisterij',           'Kruidvat',     'https://www.kruidvat.nl/acties', 3.49, 2.62, NULL,         '2e halve prijs', 7),
+  ('Etos Douchegel 250 ml',           'Drogisterij',           'Etos',         'https://www.etos.nl/acties/', 2.49, 1.74, NULL,            '30% korting',    3),
+  ('Nivea deodorant 150 ml',          'Deodorant',             'Trekpleister', 'https://www.trekpleister.nl/acties', 4.29, 2.99, NULL,     '30% korting',    7);
 
 INSERT INTO products (name, category, supermarket, product_url, created_at, updated_at)
 SELECT name, category, supermarket, url, now() - interval '20 days', now() - interval '1 day'
