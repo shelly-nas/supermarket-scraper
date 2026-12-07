@@ -47,7 +47,8 @@ INSERT INTO demo_offers VALUES
   ('Andrélon shampoo 2 x 300 ml',     'Drogisterij',           'Kruidvat',     'https://www.kruidvat.nl/acties', 9.98, 4.99, NULL,         '1+1 gratis',     7),
   ('Oral-B tandpasta 75 ml',          'Drogisterij',           'Kruidvat',     'https://www.kruidvat.nl/acties', 3.49, 2.62, NULL,         '2e halve prijs', 7),
   ('Etos Douchegel 250 ml',           'Drogisterij',           'Etos',         'https://www.etos.nl/acties/', 2.49, 1.74, NULL,            '30% korting',    3),
-  ('Nivea deodorant 150 ml',          'Deodorant',             'Trekpleister', 'https://www.trekpleister.nl/acties', 4.29, 2.99, NULL,     '30% korting',    7);
+  ('Nivea deodorant 150 ml',          'Deodorant',             'Trekpleister', 'https://www.trekpleister.nl/acties', 4.29, 2.99, NULL,     '30% korting',    7),
+  ('Lucovitaal Vitamine D3 25mcg',    'Gezondheid, Zelfzorg',  'DA',           'https://www.da.nl/aanbiedingen', 9.99, 3.33, '€0.04/stuk', '3 voor de prijs van 1', 4);
 
 INSERT INTO products (name, category, supermarket, product_url, created_at, updated_at)
 SELECT name, category, supermarket, url, now() - interval '20 days', now() - interval '1 day'

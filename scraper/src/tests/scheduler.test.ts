@@ -44,6 +44,7 @@ describe("scheduler", () => {
       "Jumbo",
       "Lidl",
       "PLUS",
+      "DA",
       "Etos",
       "Kruidvat",
       "Trekpleister",

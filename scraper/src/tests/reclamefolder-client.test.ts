@@ -222,8 +222,13 @@ describe("ReclamefolderApiClient", () => {
   });
 
   it("is registered for every drugstore", () => {
-    const drugstores = SUPERMARKETS.filter((s) => s.kind === "drugstore").map((s) => s.name);
-    expect(drugstores).toEqual(["Etos", "Kruidvat", "Trekpleister"]);
+    const drugstores = ["Etos", "Kruidvat", "Trekpleister"];
+    expect(SUPERMARKETS.filter((s) => s.kind === "drugstore").map((s) => s.name)).toEqual([
+      "DA",
+      "Etos",
+      "Kruidvat",
+      "Trekpleister",
+    ]);
     for (const name of drugstores) {
       const client = getSupermarketClient(name);
       expect(client).toBeInstanceOf(ReclamefolderApiClient);

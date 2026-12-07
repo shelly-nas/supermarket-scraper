@@ -20,6 +20,7 @@ export const SUPERMARKETS: { key: string; name: string; kind: ShopKind }[] = [
   { key: "jumbo", name: "Jumbo", kind: "supermarket" },
   { key: "lidl", name: "Lidl", kind: "supermarket" },
   { key: "plus", name: "PLUS", kind: "supermarket" },
+  { key: "da", name: "DA", kind: "drugstore" },
   { key: "etos", name: "Etos", kind: "drugstore" },
   { key: "kruidvat", name: "Kruidvat", kind: "drugstore" },
   { key: "trekpleister", name: "Trekpleister", kind: "drugstore" },

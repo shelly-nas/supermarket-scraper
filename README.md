@@ -1,6 +1,6 @@
 # Supermarket Scraper
 
-A containerized scraper with REST API that collects the products of Dutch supermarkets (Albert Heijn, Aldi, Dirk, Hoogvliet, Jumbo, Lidl, PLUS): the full assortment with regular prices and pack quantities where a catalog scraper exists, and the weekly offers of every supermarket. The weekly folder offers of the drugstores Etos, Kruidvat and Trekpleister come from reclamefolder.nl ([docs/functional/drugstores.md](docs/functional/drugstores.md)). Everything is stored in PostgreSQL and served to the admin UI and, through a read-only public API, to the Baskit app for comparing prices per kilo, liter or piece.
+A containerized scraper with REST API that collects the products of Dutch supermarkets (Albert Heijn, Aldi, Dirk, Hoogvliet, Jumbo, Lidl, PLUS): the full assortment with regular prices and pack quantities where a catalog scraper exists, and the weekly offers of every supermarket. The drugstores: the full assortment and offers of DA and Etos from their own product pages, the weekly folder offers of Kruidvat and Trekpleister from reclamefolder.nl ([docs/functional/drugstores.md](docs/functional/drugstores.md)). Everything is stored in PostgreSQL and served to the admin UI and, through a read-only public API, to the Baskit app for comparing prices per kilo, liter or piece.
 
 Until October 2026 this project was called `discount-scraper`; see "Rename from discount-scraper" in [docs/functional/overview.md](docs/functional/overview.md).
 

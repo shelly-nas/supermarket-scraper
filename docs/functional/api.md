@@ -82,7 +82,7 @@ Starts a run of the supermarket in the background: its full assortment and its o
 
 **Parameters:**
 
-- `:supermarket` - One of: `albert-heijn`, `aldi`, `dirk`, `hoogvliet`, `jumbo`, `lidl`, `plus`, `etos`, `kruidvat`, `trekpleister`
+- `:supermarket` - One of: `albert-heijn`, `aldi`, `dirk`, `hoogvliet`, `jumbo`, `lidl`, `plus`, `da`, `etos`, `kruidvat`, `trekpleister`
 
 **Responses:**
 

@@ -1,5 +1,6 @@
 import AhApiClient from "../clients/AhApiClient";
 import AldiApiClient from "../clients/AldiApiClient";
+import DaApiClient from "../clients/DaApiClient";
 import DirkApiClient from "../clients/DirkApiClient";
 import HoogvlietApiClient from "../clients/HoogvlietApiClient";
 import JumboApiClient from "../clients/JumboApiClient";
@@ -15,6 +16,8 @@ import JumboCatalogClient from "../clients/catalog/JumboCatalogClient";
 import DirkCatalogClient from "../clients/catalog/DirkCatalogClient";
 import PlusCatalogClient from "../clients/catalog/PlusCatalogClient";
 import AldiCatalogClient from "../clients/catalog/AldiCatalogClient";
+import EtosCatalogClient from "../clients/catalog/EtosCatalogClient";
+import DaCatalogClient from "../clients/catalog/DaCatalogClient";
 import { serverLogger } from "./Logger";
 import PostgresDataContext from "../data/PostgresDataContext";
 import { getDatabaseConfig } from "../config/database";
@@ -49,6 +52,8 @@ export function getSupermarketClient(name: string): ApiClient {
     case "Kruidvat":
     case "Trekpleister":
       return new ReclamefolderApiClient(name);
+    case "DA":
+      return new DaApiClient();
     default:
       serverLogger.error(
         "Supermarket client not found for: " + name
@@ -58,7 +63,7 @@ export function getSupermarketClient(name: string): ApiClient {
 }
 
 /** Supermarkets with a full catalog scraper (see getCatalogClient). */
-export const CATALOG_SUPERMARKETS = ["Albert Heijn", "Aldi", "Dirk", "Hoogvliet", "Jumbo", "Lidl", "PLUS"];
+export const CATALOG_SUPERMARKETS = ["Albert Heijn", "Aldi", "Dirk", "Hoogvliet", "Jumbo", "Lidl", "PLUS", "Etos", "DA"];
 
 export function getCatalogClient(name: string): CatalogClient | null {
   switch (name) {
@@ -76,6 +81,10 @@ export function getCatalogClient(name: string): CatalogClient | null {
       return new PlusCatalogClient();
     case "Aldi":
       return new AldiCatalogClient();
+    case "Etos":
+      return new EtosCatalogClient();
+    case "DA":
+      return new DaCatalogClient();
     default:
       return null;
   }
