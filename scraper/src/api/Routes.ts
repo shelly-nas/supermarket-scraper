@@ -2,6 +2,7 @@ import { Request, Response, Router } from "express";
 import { serverLogger } from "../utils/Logger";
 import PostgresDataManager from "../data/PostgresDataManager";
 import { RETRY_HOURS, STALE_AFTER_DAYS, TIME_ZONE } from "../utils/Schedule";
+import { SUPERMARKETS } from "./ProductSearch";
 
 const router = Router();
 
@@ -113,27 +114,7 @@ router.get("/dashboard/statuses", async (req: Request, res: Response) => {
       `SELECT supermarket, COUNT(*) AS count FROM products WHERE in_catalog = true GROUP BY supermarket`
     );
 
-    // Map supermarket names to keys
-    const nameToKeyMap: { [key: string]: string } = {
-      "Albert Heijn": "albert-heijn",
-      Aldi: "aldi",
-      Dirk: "dirk",
-      Hoogvliet: "hoogvliet",
-      Jumbo: "jumbo",
-      Lidl: "lidl",
-      PLUS: "plus",
-    };
-
-    // Define all supermarkets
-    const allSupermarkets = [
-      { key: "albert-heijn", name: "Albert Heijn" },
-      { key: "aldi", name: "Aldi" },
-      { key: "dirk", name: "Dirk" },
-      { key: "hoogvliet", name: "Hoogvliet" },
-      { key: "jumbo", name: "Jumbo" },
-      { key: "lidl", name: "Lidl" },
-      { key: "plus", name: "PLUS" },
-    ];
+    const allSupermarkets = SUPERMARKETS;
 
     const scheduledRunController = dataManager.getScheduledRunController();
 
@@ -279,18 +260,7 @@ router.get(
     try {
       const supermarketParam = req.params.supermarket.toLowerCase();
 
-      // Map URL params to full supermarket names
-      const nameMap: { [key: string]: string } = {
-        "albert-heijn": "Albert Heijn",
-        aldi: "Aldi",
-        dirk: "Dirk",
-        hoogvliet: "Hoogvliet",
-        jumbo: "Jumbo",
-        lidl: "Lidl",
-        plus: "PLUS",
-      };
-
-      const supermarketName = nameMap[supermarketParam];
+      const supermarketName = SUPERMARKETS.find((s) => s.key === supermarketParam)?.name;
 
       if (!supermarketName) {
         serverLogger.warn(
@@ -298,7 +268,7 @@ router.get(
         );
         return res.status(400).json({
           success: false,
-          error: `Unknown supermarket: ${req.params.supermarket}. Valid values: albert-heijn, aldi, dirk, hoogvliet, jumbo, lidl, plus`,
+          error: `Unknown supermarket: ${req.params.supermarket}. Valid values: ${SUPERMARKETS.map((s) => s.key).join(", ")}`,
         });
       }
 
@@ -391,18 +361,7 @@ router.get(
     try {
       const supermarketParam = req.params.supermarket.toLowerCase();
 
-      // Map URL params to full supermarket names
-      const nameMap: { [key: string]: string } = {
-        "albert-heijn": "Albert Heijn",
-        aldi: "Aldi",
-        dirk: "Dirk",
-        hoogvliet: "Hoogvliet",
-        jumbo: "Jumbo",
-        lidl: "Lidl",
-        plus: "PLUS",
-      };
-
-      const supermarketName = nameMap[supermarketParam];
+      const supermarketName = SUPERMARKETS.find((s) => s.key === supermarketParam)?.name;
 
       if (!supermarketName) {
         serverLogger.warn(
@@ -410,7 +369,7 @@ router.get(
         );
         return res.status(400).json({
           success: false,
-          error: `Unknown supermarket: ${req.params.supermarket}. Valid values: albert-heijn, aldi, dirk, hoogvliet, jumbo, lidl, plus`,
+          error: `Unknown supermarket: ${req.params.supermarket}. Valid values: ${SUPERMARKETS.map((s) => s.key).join(", ")}`,
         });
       }
 
@@ -456,18 +415,7 @@ router.put(
         });
       }
 
-      // Map URL params to full supermarket names
-      const nameMap: { [key: string]: string } = {
-        "albert-heijn": "Albert Heijn",
-        aldi: "Aldi",
-        dirk: "Dirk",
-        hoogvliet: "Hoogvliet",
-        jumbo: "Jumbo",
-        lidl: "Lidl",
-        plus: "PLUS",
-      };
-
-      const supermarketName = nameMap[supermarketParam];
+      const supermarketName = SUPERMARKETS.find((s) => s.key === supermarketParam)?.name;
 
       if (!supermarketName) {
         serverLogger.warn(
@@ -475,7 +423,7 @@ router.put(
         );
         return res.status(400).json({
           success: false,
-          error: `Unknown supermarket: ${req.params.supermarket}. Valid values: albert-heijn, aldi, dirk, hoogvliet, jumbo, lidl, plus`,
+          error: `Unknown supermarket: ${req.params.supermarket}. Valid values: ${SUPERMARKETS.map((s) => s.key).join(", ")}`,
         });
       }
 

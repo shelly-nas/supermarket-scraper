@@ -44,6 +44,10 @@ describe("scheduler", () => {
       "Jumbo",
       "Lidl",
       "PLUS",
+      "DA",
+      "Etos",
+      "Kruidvat",
+      "Trekpleister",
     ]);
     expect(scheduled.getDueScheduledRuns).toHaveBeenCalledWith(8, 3);
   });

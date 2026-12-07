@@ -90,6 +90,7 @@ async function loadSupermarkets() {
       return {
         key: sm.key,
         name: sm.name,
+        kind: sm.kind,
         activeDiscounts: row ? parseInt(row.active_discounts, 10) : 0,
         lastUpdated: row?.last_updated ?? null,
         expireDate: row?.expire_date ?? null,

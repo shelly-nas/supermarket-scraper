@@ -9,14 +9,21 @@ import { formatQuantity, pricePerUnit, Quantity, QuantityUnit } from "../utils/Q
  * scope "all" also returns catalog products at their regular price.
  */
 
-export const SUPERMARKETS: { key: string; name: string }[] = [
-  { key: "albert-heijn", name: "Albert Heijn" },
-  { key: "aldi", name: "Aldi" },
-  { key: "dirk", name: "Dirk" },
-  { key: "hoogvliet", name: "Hoogvliet" },
-  { key: "jumbo", name: "Jumbo" },
-  { key: "lidl", name: "Lidl" },
-  { key: "plus", name: "PLUS" },
+export type ShopKind = "supermarket" | "drugstore";
+
+/** Every shop the scraper covers; the scheduler gives each one a scheduled run. */
+export const SUPERMARKETS: { key: string; name: string; kind: ShopKind }[] = [
+  { key: "albert-heijn", name: "Albert Heijn", kind: "supermarket" },
+  { key: "aldi", name: "Aldi", kind: "supermarket" },
+  { key: "dirk", name: "Dirk", kind: "supermarket" },
+  { key: "hoogvliet", name: "Hoogvliet", kind: "supermarket" },
+  { key: "jumbo", name: "Jumbo", kind: "supermarket" },
+  { key: "lidl", name: "Lidl", kind: "supermarket" },
+  { key: "plus", name: "PLUS", kind: "supermarket" },
+  { key: "da", name: "DA", kind: "drugstore" },
+  { key: "etos", name: "Etos", kind: "drugstore" },
+  { key: "kruidvat", name: "Kruidvat", kind: "drugstore" },
+  { key: "trekpleister", name: "Trekpleister", kind: "drugstore" },
 ];
 
 export type SearchScope = "offers" | "all";

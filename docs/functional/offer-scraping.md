@@ -152,6 +152,7 @@ sequenceDiagram
 | FR-001.8  | System SHALL support configurable web identifiers per supermarket            | MEDIUM   | ✅ Implemented |
 | FR-001.9  | System SHALL log all scraping activities with timestamps                     | MEDIUM   | ✅ Implemented |
 | FR-001.10 | System SHALL handle network timeouts gracefully                              | MEDIUM   | ✅ Implemented |
+| FR-001.11 | System SHALL scrape the offers of the drugstores DA, Etos, Kruidvat and Trekpleister (see [drugstores](drugstores.md)) | HIGH     | ✅ Implemented |
 
 ## Discount Lifecycle
 
