@@ -8,8 +8,8 @@ import { crawlDa, mapDaOffer } from "./catalog/DaCatalogClient";
 const PAUSE_MS = 300;
 
 /**
- * DA's offers without its assortment (acc, or when the assortment step
- * failed). da.nl renders only the first 24 offers of its offers page on the
+ * DA's offers without its assortment (CATALOG_ENABLED=false, or when the
+ * assortment step failed). da.nl renders only the first 24 offers of its offers page on the
  * server, so this reads every product page like the catalog does.
  */
 class DaApiClient extends ApiClient {

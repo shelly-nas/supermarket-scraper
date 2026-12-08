@@ -39,7 +39,7 @@ class RunService {
     return this.running.has(supermarket);
   }
 
-  /** The assortment step is off with CATALOG_ENABLED=false (acc), leaving offers only. */
+  /** The assortment step is off with CATALOG_ENABLED=false, leaving offers only. */
   private catalogEnabled(): boolean {
     return process.env.CATALOG_ENABLED !== "false";
   }

@@ -47,8 +47,6 @@ jobs:
       deploy_directory: /volume1/docker/supermarket-scraper
       compose_file: docker-compose.prod.yml
       image_tag: latest
-      # Fallback teardown of acc once what runs there is in production.
-      acc_directory: /volume1/docker/supermarket-scraper-acc
     secrets:
       registry_username: ${{ vars.REGISTRY_USERNAME }}
       registry_password: ${{ secrets.REGISTRY_PASSWORD }}

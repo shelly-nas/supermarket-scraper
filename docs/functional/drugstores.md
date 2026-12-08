@@ -58,7 +58,7 @@ browser through DA's API), so the offers come from the product pages too.
 |---|---|---|
 | FR-010.14 | System SHALL fetch DA's full assortment from the product pages in the product sitemap, three at a time with a pause (a little over two hours per run), with regular price, pack quantity from `qty_pieces`/`qty_unit` (milliliter and gram to l and kg, counted units such as tablets to pieces), the brand after "Merken" in the category path and the category as the first two levels before it. DA publishes no barcode | ✅ Implemented |
 | FR-010.15 | System SHALL take DA's offers from the same pages: a multi-buy with its price per item (`label_qty`, `label_price`; "3 voor de prijs van 1") or a final price below the regular price. DA publishes no end date: an offer runs to the end of the week and the next run sees it again while it lasts | ✅ Implemented |
-| FR-010.16 | When the assortment step is off (acc) or failed, DA's offers client reads the same product pages for the offers only | ✅ Implemented |
+| FR-010.16 | When the assortment step is off (`CATALOG_ENABLED=false`) or failed, DA's offers client reads the same product pages for the offers only | ✅ Implemented |
 
 The crawl of Etos and DA is shared (`utils/PageCrawl.crawlPages`): a page that fails after the retries is
 skipped, and fewer than half readable pages fail the step (FR-010.13).

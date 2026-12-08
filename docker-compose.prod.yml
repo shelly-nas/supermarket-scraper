@@ -51,8 +51,7 @@ services:
       - default
     labels:
       # /api goes from Traefik straight to this API, never through the web
-      # nginx: on shelly-network "scraper-api" is also the acc API, so nginx
-      # would reach either stack.
+      # nginx: on shelly-network "scraper-api" can also be another stack's.
       - "traefik.enable=true"
       - "traefik.docker.network=shelly-network"
       - "traefik.http.routers.supermarkets-api.rule=Host(`supermarkets.shelly-nas.nl`) && PathPrefix(`/api`)"

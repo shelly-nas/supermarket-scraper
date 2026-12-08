@@ -14,12 +14,12 @@ Until October 2026 the project was called discount-scraper, after its first
 scope (weekly offers only). With the full catalogs it became a product
 scraper and was renamed supermarket-scraper: GitHub repository, images
 (`supermarket-scraper-db/-api/-web`), containers, NAS directories
-(`/volume1/docker/supermarket-scraper`, `-acc`) and domains
-(`supermarkets.shelly-nas.nl`, `supermarkets-acc.shelly-nas.nl`; the old
+(`/volume1/docker/supermarket-scraper`) and domains
+(`supermarkets.shelly-nas.nl`; the old
 `discounts*` domains no longer route), database and user (`supermarket`,
 `supermarket_user`) and the database volume. Nothing ran in production yet, so
 nothing was migrated: production starts on a new, empty database, and Baskit
-reads the API as `supermarket-scraper-api` (acc: `supermarket-scraper-acc-api`).
+reads the API as `supermarket-scraper-api`.
 
 ### 1.2 Business Goals
 
