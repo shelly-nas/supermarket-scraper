@@ -1,0 +1,98 @@
+name: Supermarket Scraper Build & Deploy
+
+# Every push to main is deployed straight to production; there is no
+# acceptance environment, so the push is the release.
+#
+# The images are tagged with the commit and with latest; production pins the
+# commit, so what runs is always a known commit and a rollback is deploying an
+# earlier one ("Run workflow" on that commit, release tag or branch).
+#
+# Every deploy of main is a release: release-version.yml works out vX.Y.Z from
+# the Conventional Commits since the last release, and the deploy tags it once
+# it succeeded. Until the first release ("Run workflow" with version 1.0.0) the
+# app reports its commit instead. The app shows the version at the foot of its
+# menu, from GET /api/health (APP_VERSION).
+#
+# The production database lives in the compose volume postgres_data; no
+# deploy or cleanup removes a named volume.
+
+on:
+  push:
+    branches:
+      - main
+  # Redeploy or roll back: run on main, a tag or an earlier commit's branch.
+  # With a version: release exactly that one (1.0.0 for the first release).
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release this exact version (X.Y.Z), e.g. 1.0.0 for the first release; empty to redeploy or count on from the commits'
+        required: false
+        default: ''
+
+permissions:
+  # Write: deploy-production.yml tags the release and creates the GitHub release.
+  contents: write
+
+# Deploys run one at a time and in order; a newer push waits instead of
+# cancelling a deploy halfway.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Release version
+    uses: shelly-nas/shared-workflows/.github/workflows/release-version.yml@main
+    with:
+      version: ${{ inputs.version }}
+
+  build-database:
+    name: Build and Push Database
+    uses: shelly-nas/shared-workflows/.github/workflows/build-push-image.yml@main
+    with:
+      registry: ${{ vars.REGISTRY_URL }}
+      image_tag: ${{ vars.REGISTRY_URL }}/supermarket-scraper-db:${{ github.sha }},${{ vars.REGISTRY_URL }}/supermarket-scraper-db:latest
+      context: database
+    secrets:
+      registry_password: ${{ secrets.REGISTRY_PASSWORD }}
+
+  build-scraper:
+    name: Build and Push Scraper API
+    uses: shelly-nas/shared-workflows/.github/workflows/build-push-image.yml@main
+    with:
+      registry: ${{ vars.REGISTRY_URL }}
+      image_tag: ${{ vars.REGISTRY_URL }}/supermarket-scraper-api:${{ github.sha }},${{ vars.REGISTRY_URL }}/supermarket-scraper-api:latest
+      context: scraper
+    secrets:
+      registry_password: ${{ secrets.REGISTRY_PASSWORD }}
+
+  build-web:
+    name: Build and Push Web
+    uses: shelly-nas/shared-workflows/.github/workflows/build-push-image.yml@main
+    with:
+      registry: ${{ vars.REGISTRY_URL }}
+      image_tag: ${{ vars.REGISTRY_URL }}/supermarket-scraper-web:${{ github.sha }},${{ vars.REGISTRY_URL }}/supermarket-scraper-web:latest
+      context: web
+    secrets:
+      registry_password: ${{ secrets.REGISTRY_PASSWORD }}
+
+  deploy:
+    name: Deploy to Production
+    needs: [version, build-database, build-scraper, build-web]
+    uses: shelly-nas/shared-workflows/.github/workflows/deploy-production.yml@main
+    with:
+      registry: ${{ vars.REGISTRY_URL }}
+      deploy_directory: /volume1/docker/supermarket-scraper
+      compose_file: docker-compose.prod.yml
+      image_tag: ${{ github.sha }}
+      # APP_VERSION in the .env; the commit is tagged v<version> after a successful deploy.
+      version: ${{ needs.version.outputs.version }}
+      release: ${{ needs.version.outputs.release == 'true' }}
+    secrets:
+      registry_username: ${{ vars.REGISTRY_USERNAME }}
+      registry_password: ${{ secrets.REGISTRY_PASSWORD }}
+      env_file_content: |
+        DB_NAME=${{ vars.DB_NAME }}
+        DB_USER=${{ vars.DB_USER }}
+        DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+        LOG_LEVEL=${{ vars.LOG_LEVEL || 'INFO' }}

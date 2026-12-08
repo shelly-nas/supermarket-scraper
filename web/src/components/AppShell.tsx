@@ -11,6 +11,7 @@ import {
   SunIcon,
   TagIcon,
 } from './Icons';
+import AppVersion from './AppVersion';
 import './AppShell.css';
 
 const NAV_ITEMS = [
@@ -77,6 +78,7 @@ const Navigation: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => (
     <div className="app-nav-footer">
       <span className="t-label">Theme</span>
       <ThemeSwitch />
+      <AppVersion />
     </div>
   </div>
 );

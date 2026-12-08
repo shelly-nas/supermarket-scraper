@@ -3,6 +3,7 @@ import { serverLogger } from "../utils/Logger";
 import PostgresDataManager from "../data/PostgresDataManager";
 import { RETRY_HOURS, STALE_AFTER_DAYS, TIME_ZONE } from "../utils/Schedule";
 import { SUPERMARKETS } from "./ProductSearch";
+import { VERSION } from "../utils/AppVersion";
 
 const router = Router();
 
@@ -13,6 +14,7 @@ const dataManager = new PostgresDataManager();
 router.get("/health", (req: Request, res: Response) => {
   res.status(200).json({
     status: "healthy",
+    version: VERSION,
     timestamp: new Date().toISOString(),
   });
 });

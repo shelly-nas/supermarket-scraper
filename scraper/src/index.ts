@@ -9,6 +9,7 @@ import { publicCache } from "./utils/ResponseCache";
 import publicRoutes from "./api/PublicRoutes";
 import { createRunRoutes } from "./api/RunRoutes";
 import RunService from "./services/RunService";
+import { schedulerEnabled } from "./utils/AppVersion";
 
 
 const app: Application = express();
@@ -89,10 +90,14 @@ async function startServer() {
   app.listen(PORT, () => {
     serverLogger.info(`API Server is running on port ${PORT}`);
 
-    // Start the scheduler service
+    // Start the scheduler service; off in Baskit's E2E run, which needs the
+    // demo offers to stay as they are.
     const dataManager = new PostgresDataManager();
-    const scheduler = new SchedulerService(dataManager, runService);
-    scheduler.start();
+    if (schedulerEnabled(process.env.SCHEDULER_ENABLED)) {
+      new SchedulerService(dataManager, runService).start();
+    } else {
+      serverLogger.info("Scheduler off (SCHEDULER_ENABLED=false): no runs start by themselves");
+    }
 
     // After a deploy the rules may have changed; the API serves meanwhile.
     dataManager

@@ -44,7 +44,8 @@ The Baskit app (separate repo `shelly-nas/baskit`) reads discount data exclusive
 In prod, `/api` goes from Traefik straight to `scraper-api` (router `supermarkets-api`, `Host && PathPrefix(/api)`, port 3001), never through the web nginx: on `shelly-network` the service name `scraper-api` can also be another stack's, so nginx's `proxy_pass http://scraper-api:3001` is only meant for local use.
 
 - `.github/workflows/ci.yml` — every push and pull request, on GitHub's runners through the shared `ci-node-postgres.yml`: `tsc --noEmit` in `scraper/` and `web/`, the scraper's Vitest suite with coverage (minimum 45%), and on a fresh Postgres `schema.sql`, `migrate.sql` twice (must be a no-op), unique migration numbers and `scraper/migrations` twice (the second run must be a no-op).
-- `.github/workflows/github-pipeline.yaml` — every push to `main` builds the three images (`latest`) and deploys `docker-compose.prod.yml` to `/volume1/docker/supermarket-scraper` (production, persistent named volume).
+- `.github/workflows/deploy.yml` — every push to `main` builds the three images (tagged with the commit and `latest`) and deploys `docker-compose.prod.yml` to `/volume1/docker/supermarket-scraper` (production, persistent named volume), pinned to the commit. Every deploy is a release: the shared `release-version.yml` works out `vX.Y.Z` from the Conventional Commits since the last tag, and the deploy tags it once it succeeded (shelly-fundamentals `release-deploy`). `GET /api/health` reports it (`APP_VERSION`; the short commit before the first release) and the web app shows it at the foot of the menu.
+- `database/demo/seed-demo.sql` — demo offers for all supermarkets and drugstores, loaded by hand into a fresh database and by Baskit's E2E job, which starts the API with `SCHEDULER_ENABLED=false` so no run replaces them.
 
 ### `database/` — PostgreSQL init scripts
 

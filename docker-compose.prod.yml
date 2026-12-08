@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: ${REGISTRY}/supermarket-scraper-db:${IMAGE_TAG:-latest}
+    image: ${REGISTRY}/supermarket-scraper-db:${IMAGE_TAG:?IMAGE_TAG is required - set a commit, not latest}
     container_name: supermarket-scraper-db
     environment:
       POSTGRES_DB: ${DB_NAME}
@@ -20,7 +20,7 @@ services:
         max-file: "3"
 
   scraper-api:
-    image: ${REGISTRY}/supermarket-scraper-api:${IMAGE_TAG:-latest}
+    image: ${REGISTRY}/supermarket-scraper-api:${IMAGE_TAG:?IMAGE_TAG is required - set a commit, not latest}
     container_name: supermarket-scraper-api
     environment:
       DB_HOST: postgres
@@ -32,6 +32,9 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       CATALOG_ENABLED: ${CATALOG_ENABLED:-true}
+      # The release (1.2.3) the deploy writes into .env, else the commit;
+      # GET /api/health reports it and the web app shows it in the menu.
+      APP_VERSION: ${APP_VERSION:-${IMAGE_TAG}}
     ports:
       - "3001:3001"
     depends_on:
@@ -59,7 +62,7 @@ services:
       - "traefik.http.services.supermarkets-api.loadbalancer.server.port=3001"
 
   web:
-    image: ${REGISTRY}/supermarket-scraper-web:${IMAGE_TAG:-latest}
+    image: ${REGISTRY}/supermarket-scraper-web:${IMAGE_TAG:?IMAGE_TAG is required - set a commit, not latest}
     container_name: supermarket-scraper-web
     ports:
       - "8090:80"
