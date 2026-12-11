@@ -125,7 +125,7 @@ Read-only, versioned endpoints under `/api/public/v1`. See
 ```bash
 curl http://localhost:3001/api/public/v1/supermarkets
 curl http://localhost:3001/api/public/v1/categories
-curl "http://localhost:3001/api/public/v1/search?q=melk&supermarket=dirk,albert-heijn&sort=price&limit=20"
+curl "http://localhost:3001/api/public/v1/search?q=melk&supermarket=dirk,albert-heijn&sort=price&limit=20"  # sort: relevance, price, unitPrice, discount, expiry, name
 curl http://localhost:3001/api/public/v1/products/1
 ```
 

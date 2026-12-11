@@ -52,7 +52,12 @@ const SORTS: { [key: string]: string } = {
   discount: "discount_percentage DESC NULLS LAST, p.name ASC",
   expiry: "d.expire_date ASC NULLS LAST, p.name ASC",
   name: "p.name ASC",
+  // Price per kg, l or piece (as pricePerUnit in mapSearchRow); products without a quantity last.
+  unitPrice: `${EFFECTIVE_PRICE} / NULLIF(p.quantity_value, 0) ASC NULLS LAST, ${EFFECTIVE_PRICE} ASC NULLS LAST, p.name ASC`,
 };
+
+/** The ORDER BY for a sort key; unknown keys sort by relevance. */
+export const orderBy = (sort: string) => SORTS[sort] ?? SORTS.relevance;
 
 export function supermarketKey(name: string): string {
   return SUPERMARKETS.find((s) => s.name === name)?.key ?? name;
@@ -186,7 +191,7 @@ export async function searchProducts(
      FROM products p
      ${CURRENT_DISCOUNT_JOIN}
      WHERE ${whereSql}
-     ORDER BY ${SORTS[options.sort] ?? SORTS.relevance}
+     ORDER BY ${orderBy(options.sort)}
      LIMIT ${limitParam} OFFSET ${offsetParam}`,
     params
   );
