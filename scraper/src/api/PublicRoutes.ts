@@ -19,6 +19,7 @@ import { publicCache } from "../utils/ResponseCache";
 import { BASKIT_CATEGORIES } from "../utils/BaskitCategory";
 import { findSameProducts } from "./SameProducts";
 import ImageProxy from "./ImageProxy";
+import { checkName } from "./NameCheck";
 
 /**
  * Public, read-only API for consumer apps (e.g. Baskit).
@@ -206,6 +207,26 @@ router.get("/search", async (req: Request, res: Response) => {
   } catch (error: any) {
     serverLogger.error(`Public API: error searching products: ${error.message}`);
     res.status(500).json({ error: "Failed to search products" });
+  }
+});
+
+/**
+ * Whether any shop sells something by this name, and when not, the name it
+ * probably meant (a typo in a Baskit list item or favorite).
+ *
+ * Query: q (required). Returns { query, found, suggestion }.
+ */
+router.get("/check-name", async (req: Request, res: Response) => {
+  const q = String(req.query.q ?? "").trim().slice(0, 200);
+  if (!q) {
+    res.status(400).json({ error: "q is required" });
+    return;
+  }
+  try {
+    res.status(200).json({ query: q, ...(await checkName(dataManager.db, q)) });
+  } catch (error: any) {
+    serverLogger.error(`Public API: error checking name: ${error.message}`);
+    res.status(500).json({ error: "Failed to check name" });
   }
 });
 

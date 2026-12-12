@@ -21,6 +21,7 @@ The admin API and the public API for consumer apps (Baskit), with data contracts
 | FR-004.13 | System SHALL restrict allowed CORS origins via the `CORS_ORIGINS` environment variable (all origins when unset) | MEDIUM | ✅ Implemented |
 | FR-004.14 | Public search SHALL support `scope=all` to include catalog products at their regular price | HIGH | ✅ Implemented |
 | FR-004.15 | Public API SHALL price a shopping list at every supermarket (`POST /compare`) | HIGH | ✅ Implemented |
+| FR-004.16 | Public API SHALL tell whether any shop sells something by a name, and suggest the name it probably meant when not (`GET /check-name`) | MEDIUM | ✅ Implemented |
 
 ## 5.5 API Data Contracts
 
@@ -173,6 +174,7 @@ index (migration 011), and `POST /compare` matches up to 8 list items at a time.
 | `GET /api/public/v1/products/:id` | Product with the item fields below (`brand`, `imageUrl`, `imageProxyUrl`, `ean`, `quantity`, `packSize`), `price`, `catalog`, `currentDiscount`, up to 50 discount `history` entries, up to 100 `priceHistory` entries and `sameProduct`: the same product at other supermarkets (search item shape, cheapest first, FR-008) |
 | `GET /api/public/v1/images/:id` | The product's image through the cached image proxy (FR-008.6); `404` without image, `Cache-Control: public, max-age=604800`, `ETag` |
 | `POST /api/public/v1/compare` | Prices a shopping list at every supermarket (see below) |
+| `GET /api/public/v1/check-name?q=` | `{ query, found, suggestion }`: `found` when every word of `q` is in the name of a product sold anywhere (on offer or in the catalog). Otherwise `suggestion` is `q` with each unknown word replaced by the most similar word of similar product names (pg_trgm), only when that is sold; else `null`. Baskit marks list items and favorites with it (`api/NameCheck.ts`) |
 
 Search query parameters:
 
