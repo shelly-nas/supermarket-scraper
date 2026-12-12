@@ -23,6 +23,7 @@ const offer = (name: string) => ({ name, originalPrice: 2, discountPrice: 1, exp
 function setup(opts: {
   catalog?: { fails?: boolean; offers?: boolean } | null;
   offersFail?: boolean;
+  noOffersClient?: boolean;
 }) {
   const finished: any[] = [];
   const scheduled: any[] = [];
@@ -60,7 +61,7 @@ function setup(opts: {
     }),
   };
   const catalogFactory = vi.fn(() => catalogClient as any);
-  const service = new RunService(dataManager as any, catalogFactory, () => offersClient as any);
+  const service = new RunService(dataManager as any, catalogFactory, () => (opts.noOffersClient ? null : (offersClient as any)));
   const run = async (sm = "Jumbo") => {
     const { runId, done } = await service.start(sm);
     await done;
@@ -145,6 +146,21 @@ describe("one run per supermarket", () => {
     expect(catalogFactory).not.toHaveBeenCalled();
     expect(offersClient.fetchDiscounts).toHaveBeenCalledTimes(1);
     expect(finished[0].metrics.catalogProducts).toBeUndefined();
+  });
+
+  it("has no offers fallback for a shop without an offers client", async () => {
+    const { run, finished, offersClient } = setup({ catalog: { fails: true }, noOffersClient: true });
+    await run("Kruidvat");
+    expect(offersClient.fetchDiscounts).not.toHaveBeenCalled();
+    expect(finished[0].errorMessage).toBe("Assortment: HTTP 404");
+  });
+
+  it("names the missing offers source when the assortment is off for such a shop", async () => {
+    process.env.CATALOG_ENABLED = "false";
+    const { run, finished } = setup({ catalog: { offers: true }, noOffersClient: true });
+    await run("Etos");
+    expect(finished[0].status).toBe("failed");
+    expect(finished[0].errorMessage).toBe("Offers: only from the assortment, which is off");
   });
 
   it("refuses a second run of a supermarket while one is in progress", async () => {

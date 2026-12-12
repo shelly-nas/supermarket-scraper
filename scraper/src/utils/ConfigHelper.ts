@@ -6,7 +6,6 @@ import HoogvlietApiClient from "../clients/HoogvlietApiClient";
 import JumboApiClient from "../clients/JumboApiClient";
 import LidlApiClient from "../clients/LidlApiClient";
 import PlusApiClient from "../clients/PlusApiClient";
-import ReclamefolderApiClient from "../clients/ReclamefolderApiClient";
 import ApiClient from "../clients/ApiClient";
 import CatalogClient from "../clients/catalog/CatalogClient";
 import AhCatalogClient from "../clients/catalog/AhCatalogClient";
@@ -33,7 +32,11 @@ async function ahCatalogNames(): Promise<CategorizedName[]> {
   return result.rows;
 }
 
-export function getSupermarketClient(name: string): ApiClient {
+/**
+ * The offers client of a supermarket; null for a shop whose offers come only
+ * from its assortment run (CatalogClient.catalogOffers).
+ */
+export function getSupermarketClient(name: string): ApiClient | null {
   switch (name) {
     case "Albert Heijn":
       return new AhApiClient();
@@ -49,12 +52,10 @@ export function getSupermarketClient(name: string): ApiClient {
       return new LidlApiClient();
     case "PLUS":
       return new PlusApiClient();
-    // Drugstores: folder offers from reclamefolder.nl, the fallback when the
-    // assortment run (which also reads the offers) fails.
     case "Etos":
     case "Kruidvat":
     case "Trekpleister":
-      return new ReclamefolderApiClient(name);
+      return null;
     case "DA":
       return new DaApiClient();
     default:

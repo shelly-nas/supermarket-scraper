@@ -17,8 +17,9 @@ const messageOf = (error: any) => String(error?.message || error || "Unknown err
  * offers, logged as one scraper_runs row. Where the assortment source also
  * carries the promotions (CatalogClient.catalogOffers) the offers come from
  * that same pass; otherwise, or when the assortment step fails, from the
- * supermarket's offers client. A run takes minutes, so it runs in the
- * background; one run per supermarket at a time.
+ * supermarket's offers client. A shop without one (Etos, Kruidvat,
+ * Trekpleister) has no offers when its assortment step fails. A run takes
+ * minutes, so it runs in the background; one run per supermarket at a time.
  *
  * Afterwards the next run is scheduled: after the offers end when the run
  * succeeded, a retry a few hours later when a step failed.
@@ -30,7 +31,7 @@ class RunService {
   constructor(
     private dataManager: PostgresDataManager,
     private catalogClientFactory: (supermarket: string) => CatalogClient | null = getCatalogClient,
-    private offersClientFactory: (supermarket: string) => ApiClient = getSupermarketClient
+    private offersClientFactory: (supermarket: string) => ApiClient | null = getSupermarketClient
   ) {
     this.catalog = new PostgresCatalogController(dataManager.db);
   }
@@ -89,12 +90,16 @@ class RunService {
       }
     }
 
-    if (!offers) {
+    const offersClient = offers ? null : this.offersClientFactory(supermarket);
+    if (offersClient) {
       try {
-        offers = await this.offersClientFactory(supermarket).fetchDiscounts();
+        offers = await offersClient.fetchDiscounts();
       } catch (error) {
         errors.push(`Offers: ${messageOf(error)}`);
       }
+    } else if (!catalogClient) {
+      // A shop without an offers client has its offers only in its assortment.
+      errors.push("Offers: only from the assortment, which is off");
     }
 
     let expireDate: Date | undefined;

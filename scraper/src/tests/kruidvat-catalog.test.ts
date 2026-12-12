@@ -14,7 +14,7 @@ import KruidvatCatalogClient, {
   promotionLabel,
 } from "../clients/catalog/KruidvatCatalogClient";
 import { ICatalogProduct } from "../interfaces/ICatalogProduct";
-import { getCatalogClient } from "../utils/ConfigHelper";
+import { getCatalogClient, getSupermarketClient } from "../utils/ConfigHelper";
 import { BROWSER_HEADERS } from "../utils/BrowserHeaders";
 
 vi.mock("../utils/Logger", () => ({
@@ -269,5 +269,9 @@ describe("KruidvatCatalogClient", () => {
   it("is the catalog client of Kruidvat and Trekpleister", () => {
     expect(getCatalogClient("Kruidvat")?.supermarket).toBe("Kruidvat");
     expect(getCatalogClient("Trekpleister")?.supermarket).toBe("Trekpleister");
+  });
+
+  it("leaves Etos, Kruidvat and Trekpleister without an offers client: their offers come from the assortment", () => {
+    for (const name of ["Etos", "Kruidvat", "Trekpleister"]) expect(getSupermarketClient(name)).toBeNull();
   });
 });
