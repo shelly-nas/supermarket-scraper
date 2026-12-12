@@ -18,6 +18,8 @@ import PlusCatalogClient from "../clients/catalog/PlusCatalogClient";
 import AldiCatalogClient from "../clients/catalog/AldiCatalogClient";
 import EtosCatalogClient from "../clients/catalog/EtosCatalogClient";
 import DaCatalogClient from "../clients/catalog/DaCatalogClient";
+import KruidvatCatalogClient from "../clients/catalog/KruidvatCatalogClient";
+import { KRUIDVAT, TREKPLEISTER } from "../clients/kruidvat/KruidvatSite";
 import { serverLogger } from "./Logger";
 import PostgresDataContext from "../data/PostgresDataContext";
 import { getDatabaseConfig } from "../config/database";
@@ -47,7 +49,8 @@ export function getSupermarketClient(name: string): ApiClient {
       return new LidlApiClient();
     case "PLUS":
       return new PlusApiClient();
-    // Drugstores: folder offers from reclamefolder.nl, no assortment scraper.
+    // Drugstores: folder offers from reclamefolder.nl, the fallback when the
+    // assortment run (which also reads the offers) fails.
     case "Etos":
     case "Kruidvat":
     case "Trekpleister":
@@ -63,7 +66,7 @@ export function getSupermarketClient(name: string): ApiClient {
 }
 
 /** Supermarkets with a full catalog scraper (see getCatalogClient). */
-export const CATALOG_SUPERMARKETS = ["Albert Heijn", "Aldi", "Dirk", "Hoogvliet", "Jumbo", "Lidl", "PLUS", "Etos", "DA"];
+export const CATALOG_SUPERMARKETS = ["Albert Heijn", "Aldi", "Dirk", "Hoogvliet", "Jumbo", "Lidl", "PLUS", "Etos", "DA", "Kruidvat", "Trekpleister"];
 
 export function getCatalogClient(name: string): CatalogClient | null {
   switch (name) {
@@ -85,6 +88,10 @@ export function getCatalogClient(name: string): CatalogClient | null {
       return new EtosCatalogClient();
     case "DA":
       return new DaCatalogClient();
+    case "Kruidvat":
+      return new KruidvatCatalogClient(KRUIDVAT);
+    case "Trekpleister":
+      return new KruidvatCatalogClient(TREKPLEISTER);
     default:
       return null;
   }

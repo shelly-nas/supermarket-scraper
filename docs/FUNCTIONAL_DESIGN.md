@@ -19,7 +19,7 @@ changes. Each file holds the user stories, use cases, requirements and data cont
 | Scheduling | [functional/scheduling.md](functional/scheduling.md) | Scheduled-operation stories, automated scraping, the scheduling system |
 | Product catalog | [functional/product-catalog.md](functional/product-catalog.md) | The full assortment at regular price per supermarket |
 | Same product and images | [functional/same-product-and-images.md](functional/same-product-and-images.md) | The same product across supermarkets, the image proxy |
-| Drugstores | [functional/drugstores.md](functional/drugstores.md) | DA and Etos (assortment and offers from their own sites), Kruidvat and Trekpleister (folder offers via reclamefolder.nl) |
+| Drugstores | [functional/drugstores.md](functional/drugstores.md) | DA, Etos, Kruidvat and Trekpleister (assortment and offers from their own sites; reclamefolder.nl as fallback for the offers) |
 | Baskit categories | [functional/baskit-categories.md](functional/baskit-categories.md) | One set of categories for every supermarket, how a product gets one |
 | API | [functional/api.md](functional/api.md) | Admin API, public API for consumer apps (Baskit), data contracts, endpoint summary |
 | Web interface | [functional/web-interface.md](functional/web-interface.md) | Discount discovery stories, viewing and filtering discounts, the admin UI |

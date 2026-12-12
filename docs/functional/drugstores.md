@@ -1,14 +1,14 @@
 # Drugstores
 
-The drugstores DA, Etos, Kruidvat and Trekpleister, next to the supermarkets: the full assortment and offers of DA and Etos from their own product pages, the weekly folder offers of Kruidvat and Trekpleister. Part of the [functional design](../FUNCTIONAL_DESIGN.md).
+The drugstores DA, Etos, Kruidvat and Trekpleister, next to the supermarkets: the full assortment and offers of all four from their own product pages, with the weekly folder offers from reclamefolder.nl as the fallback for Etos, Kruidvat and Trekpleister. Part of the [functional design](../FUNCTIONAL_DESIGN.md).
 
 ## Source
 
-Kruidvat and Trekpleister refuse every automated request to their own sites (HTTP 403, also on
-`robots.txt`), and the scraper does not work around that. Their offers, and those of Etos, come from
-**reclamefolder.nl** (DPG Media), which publishes the folder offers of Dutch shops and allows crawling
-(`robots.txt`: `Allow: /`). The site reads them from its GraphQL API `https://graphql.reclamefolder.nl/`
-(`offersSearch` with a filter on the shop name, 100 per page); the scraper uses the same query.
+The offers of Etos, Kruidvat and Trekpleister come from their own product pages (below). When that
+assortment step fails, they come from **reclamefolder.nl** (DPG Media), which publishes the folder offers of
+Dutch shops and allows crawling (`robots.txt`: `Allow: /`). The site reads them from its GraphQL API
+`https://graphql.reclamefolder.nl/` (`offersSearch` with a filter on the shop name, 100 per page); the
+scraper uses the same query.
 
 DA is not on reclamefolder.nl; its own site is open (see below). Holland & Barrett is not on reclamefolder.nl either; its product pages and the products on
 its offer pages sit behind an AWS WAF challenge (HTTP 202 `x-amzn-waf-action: challenge`), which the scraper
@@ -18,7 +18,7 @@ does not solve, so it is not scraped.
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-010.1 | System SHALL fetch every folder offer of Etos, Kruidvat and Trekpleister from reclamefolder.nl, page by page, in one run per shop | ✅ Implemented |
+| FR-010.1 | System SHALL fetch every folder offer of Etos, Kruidvat and Trekpleister from reclamefolder.nl, page by page, in one run per shop, when the shop's assortment step fails | ✅ Implemented |
 | FR-010.2 | System SHALL keep only price promotions: an offer price (`offerPrice`) below the folder price (`normalPrice`). Folder items without a lower price (gift sets, photo products) are not offers | ✅ Implemented |
 | FR-010.3 | System SHALL skip offers that ended or have not started yet (the next folder is often published a few days early) | ✅ Implemented |
 | FR-010.4 | System SHALL keep the shop's promotion wording as the special discount ("2+2 gratis", "2e halve prijs", "40% korting"), else the discount as a percentage | ✅ Implemented |
@@ -29,7 +29,6 @@ does not solve, so it is not scraped.
 | FR-010.9 | System SHALL schedule the drugstores like the supermarkets (one `scheduled_runs` row each, first 03:00 after the run's expiry) | ✅ Implemented |
 | FR-010.10 | The public API SHALL mark each shop with `kind`: `supermarket` or `drugstore` | ✅ Implemented |
 
-Kruidvat and Trekpleister have no assortment scraper: a run only fetches the offers (`getCatalogClient` returns null).
 
 ## Etos assortment
 
@@ -47,6 +46,24 @@ category path, promotion name) and schema.org JSON-LD (EAN, image, current price
 **Example (Kruidvat, 4 December 2026):** 1083 folder offers; 543 with an offer price, of which 170 belong to
 the folder starting 7 December; 363 discounts after one per name.
 
+## Kruidvat and Trekpleister assortment and offers
+
+kruidvat.nl and trekpleister.nl (A.S. Watson, SAP Commerce with a Spartacus front end) answer a request
+with only a User-Agent with HTTP 403 (Akamai), also on `robots.txt`, but serve the same pages to a
+request with the full set of headers a browser sends; the scraper sends those (`utils/BrowserHeaders.ts`)
+and needs no browser. robots.txt allows the product pages and the sitemaps (`/sitemap.xml`, gzipped
+product sitemaps under `/api/v2/kvn-spa/sitemaps` and `/api/v2/kvtp-spa/sitemaps`); search (`*/search?*`),
+`/ajax*` and the shop API are disallowed and not used. Kruidvat's sitemaps list about 57,000 products, of
+which about 44,700 are marketplace products of other sellers (`/p/mp-...`, not in the stores) and left
+out; Trekpleister lists about 9,300. Each product page embeds the product in its app state
+(`spartacus-app-state`).
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-010.17 | System SHALL fetch the own assortment of Kruidvat and Trekpleister from the product pages in their product sitemaps, two at a time with a pause, with the regular price (the struck-through price during a markdown), brand, EAN, image, category as the two top levels of the shop's path and the pack quantity from the pack size under the name ("Geneesmiddel - 20stuks"; a weight in brackets such as a diaper's "(9-14 kg)" is ignored), else from the name | ✅ Implemented |
+| FR-010.18 | System SHALL take the offers from the same pages: the lowest price per item of a markdown and the running promotions whose name gives a price ("1+1 gratis", "2e halve prijs", "15% korting", also on top of a markdown). Promotions without a price (free delivery, a free gift) are no offer. The end date is the promotion's when within 60 days, else the end of the week. The special discount is the deal without the product group ("Kruidvat Pure & Soft 1+1 gratis" -> "1+1 gratis") | ✅ Implemented |
+| FR-010.19 | System SHALL fail the assortment step when fewer than half of the product pages can be read; the reclamefolder offers are then the fallback | ✅ Implemented |
+
 ## DA assortment and offers
 
 da.nl (Next.js on Magento 2) allows crawling except search, account, cart, checkout and wishlist. Its
@@ -60,5 +77,5 @@ browser through DA's API), so the offers come from the product pages too.
 | FR-010.15 | System SHALL take DA's offers from the same pages: a multi-buy with its price per item (`label_qty`, `label_price`; "3 voor de prijs van 1") or a final price below the regular price. DA publishes no end date: an offer runs to the end of the week and the next run sees it again while it lasts | ✅ Implemented |
 | FR-010.16 | When the assortment step is off (`CATALOG_ENABLED=false`) or failed, DA's offers client reads the same product pages for the offers only | ✅ Implemented |
 
-The crawl of Etos and DA is shared (`utils/PageCrawl.crawlPages`): a page that fails after the retries is
+The crawl of Etos, DA, Kruidvat and Trekpleister is shared (`utils/PageCrawl.crawlPages`): a page that fails after the retries is
 skipped, and fewer than half readable pages fail the step (FR-010.13).
