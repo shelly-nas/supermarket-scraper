@@ -14,6 +14,12 @@ import PostgresDataContext from "../data/PostgresDataContext";
 export interface NameCheck {
   found: boolean;
   suggestion: string | null;
+  /**
+   * For a found name: the Baskit category most of the sold products with all
+   * its words have ("halloumi" is cheeseAndCuts), so Baskit can put a typed
+   * item in its shop section; null when none has one.
+   */
+  category?: string | null;
 }
 
 const MAX_WORDS = 8;
@@ -89,6 +95,19 @@ async function sold(db: PostgresDataContext, words: string[]): Promise<boolean> 
   return result.rows.length > 0;
 }
 
+/** The Baskit category most sold products with all [words] in their name have; null without one. */
+export async function categoryOf(db: PostgresDataContext, words: string[]): Promise<string | null> {
+  if (words.length === 0) return null;
+  const where = words.map((_, i) => `p.name ILIKE $${i + 1}`);
+  const result = await db.query(
+    `SELECT p.baskit_category AS category, COUNT(*) AS products FROM products p
+     WHERE ${where.join(" AND ")} AND p.baskit_category IS NOT NULL AND ${SOLD}
+     GROUP BY p.baskit_category ORDER BY COUNT(*) DESC, p.baskit_category LIMIT 1`,
+    words.map((w) => `%${escapeLike(w)}%`)
+  );
+  return result.rows[0]?.category ?? null;
+}
+
 async function similarNames(db: PostgresDataContext, word: string): Promise<string[]> {
   try {
     const result = await db.query(
@@ -105,8 +124,8 @@ async function similarNames(db: PostgresDataContext, word: string): Promise<stri
 
 export async function checkName(db: PostgresDataContext, name: string): Promise<NameCheck> {
   const words = wordsOf(name);
-  if (words.length === 0) return { found: false, suggestion: null };
-  if (await sold(db, words)) return { found: true, suggestion: null };
+  if (words.length === 0) return { found: false, suggestion: null, category: null };
+  if (await sold(db, words)) return { found: true, suggestion: null, category: await categoryOf(db, words) };
 
   // Replace each word that is sold nowhere by its closest match.
   const original = name.split(/[^\p{L}\p{N}%'-]+/u).filter((w) => w.length > 0);
@@ -118,12 +137,12 @@ export async function checkName(db: PostgresDataContext, name: string): Promise<
       continue;
     }
     const closest = closestWord(words[i], await similarNames(db, words[i]));
-    if (!closest) return { found: false, suggestion: null };
+    if (!closest) return { found: false, suggestion: null, category: null };
     fixed.push(withCase(closest, original[i] ?? words[i]));
     changed = true;
   }
   const suggestion = fixed.join(" ");
   // Only a suggestion that is itself sold, as a whole.
-  if (!changed || !(await sold(db, wordsOf(suggestion)))) return { found: false, suggestion: null };
-  return { found: false, suggestion };
+  if (!changed || !(await sold(db, wordsOf(suggestion)))) return { found: false, suggestion: null, category: null };
+  return { found: false, suggestion, category: null };
 }

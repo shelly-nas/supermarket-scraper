@@ -1,6 +1,6 @@
 import PostgresDataContext from "../data/PostgresDataContext";
 import { mapWithLimit } from "../utils/Concurrency";
-import { checkName, NameCheck } from "./NameCheck";
+import { categoryOf, checkName, NameCheck, wordsOf } from "./NameCheck";
 import { mapSearchRow, parseSupermarkets, searchProducts } from "./ProductSearch";
 
 /**
@@ -33,6 +33,8 @@ export interface LookupResult {
   /** null when the check was not asked. */
   found: boolean | null;
   suggestion: string | null;
+  /** With the check: the Baskit category of a found name (see NameCheck), else null. */
+  category: string | null;
 }
 
 /** The request from a POST body, or the error to answer with (400). */
@@ -53,6 +55,7 @@ export function parseLookup(body: any): LookupRequest | { error: string } {
 type Deps = {
   search: typeof searchProducts;
   check: (db: PostgresDataContext, name: string) => Promise<NameCheck>;
+  category?: (db: PostgresDataContext, words: string[]) => Promise<string | null>;
 };
 
 export async function lookupNames(
@@ -71,8 +74,11 @@ export async function lookupNames(
       withTotal: false,
     });
     const items = rows.map(mapSearchRow);
-    if (!request.check) return { name, items, found: null, suggestion: null };
-    if (items.length > 0) return { name, items, found: true, suggestion: null };
-    return { name, items, ...(await deps.check(db, name)) };
+    if (!request.check) return { name, items, found: null, suggestion: null, category: null };
+    if (items.length > 0) {
+      return { name, items, found: true, suggestion: null, category: await (deps.category ?? categoryOf)(db, wordsOf(name)) };
+    }
+    const { found, suggestion, category = null } = await deps.check(db, name);
+    return { name, items, found, suggestion, category };
   });
 }

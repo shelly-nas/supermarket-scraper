@@ -175,7 +175,7 @@ index (migration 011), and `POST /compare` matches up to 8 list items at a time.
 | `GET /api/public/v1/products/:id` | Product with the item fields below (`brand`, `imageUrl`, `imageProxyUrl`, `ean`, `quantity`, `packSize`), `price`, `catalog`, `currentDiscount`, up to 50 discount `history` entries, up to 100 `priceHistory` entries and `sameProduct`: the same product at other supermarkets (search item shape, cheapest first, FR-008) |
 | `GET /api/public/v1/images/:id` | The product's image through the cached image proxy (FR-008.6); `404` without image, `Cache-Control: public, max-age=604800`, `ETag` |
 | `POST /api/public/v1/compare` | Prices a shopping list at every supermarket (see below) |
-| `GET /api/public/v1/check-name?q=` | `{ query, found, suggestion }`: `found` when every word of `q` is in the name of a product sold anywhere (on offer or in the catalog). Otherwise `suggestion` is `q` with each unknown word replaced by the most similar word of similar product names (pg_trgm), only when that is sold; else `null`. Baskit marks list items and favorites with it (`api/NameCheck.ts`) |
+| `GET /api/public/v1/check-name?q=` | `{ query, found, suggestion, category }`: `found` when every word of `q` is in the name of a product sold anywhere (on offer or in the catalog); then `category` is the Baskit category most of those products have (`null` when none has one), so Baskit can put a typed item in its shop section. Otherwise `suggestion` is `q` with each unknown word replaced by the most similar word of similar product names (pg_trgm), only when that is sold; else `null`. Baskit marks list items and favorites with it (`api/NameCheck.ts`) |
 | `POST /api/public/v1/lookup` | The offers and name check of up to 50 names in one request (see below); Baskit uses it to open a list and its favorites (`api/NameLookup.ts`) |
 
 Search query parameters:
@@ -286,7 +286,8 @@ none means all). `400` for a missing, empty or too long `names` or a name that i
 Per distinct name, in request order, `items` are exactly the first `limit` items of
 `GET /search?q=<name>&supermarket=...&sort=<sort>` (offers only, same item shape). With `check`, a
 name with `items` is `found` (it is sold) and any other name gets the answer of `GET /check-name`;
-without `check`, `found` and `suggestion` are `null`. Names are looked up 4 at a time; one failing
+without `check`, `found`, `suggestion` and `category` are `null`. With `check`, a found name also
+gets `category` as `GET /check-name` gives it. Names are looked up 4 at a time; one failing
 query fails the request (`500`), so the client can fall back to `/search` and `/check-name`.
 
 ```typescript
@@ -296,6 +297,7 @@ interface LookupResponse {
     items: SearchResponse["items"];              // offers, best first by `sort`
     found: boolean | null;                       // null without check
     suggestion: string | null;
+    category: string | null;                     // Baskit category of a found name
   }[];
 }
 ```

@@ -54,20 +54,24 @@ describe("lookup", () => {
       rows: options.q === "melk" ? [row(1, "Halfvolle melk")] : [],
     }));
     const check = vi.fn(async (_db: any, name: string) =>
-      name === "chocomle" ? { found: false, suggestion: "chocomel" } : { found: true, suggestion: null }
+      name === "chocomle"
+        ? { found: false, suggestion: "chocomel", category: null }
+        : { found: true, suggestion: null, category: "produce" }
     );
+    const category = vi.fn(async () => "dairy");
 
     const results = await lookupNames(
       db,
       { names: ["melk", "chocomle", "krieltjes"], supermarkets: ["Dirk"], sort: "unitPrice", limit: 10, check: true },
-      { search, check }
+      { search, check, category }
     );
 
-    expect(results.map(({ name, found, suggestion }) => ({ name, found, suggestion }))).toEqual([
-      { name: "melk", found: true, suggestion: null },
-      { name: "chocomle", found: false, suggestion: "chocomel" },
-      { name: "krieltjes", found: true, suggestion: null },
+    expect(results.map(({ name, found, suggestion, category }) => ({ name, found, suggestion, category }))).toEqual([
+      { name: "melk", found: true, suggestion: null, category: "dairy" },
+      { name: "chocomle", found: false, suggestion: "chocomel", category: null },
+      { name: "krieltjes", found: true, suggestion: null, category: "produce" },
     ]);
+    expect(category).toHaveBeenCalledWith(db, ["melk"]);
     expect(results[0].items).toEqual([
       expect.objectContaining({ id: 1, name: "Halfvolle melk", supermarket: { key: "dirk", name: "Dirk" } }),
     ]);
@@ -91,7 +95,7 @@ describe("lookup", () => {
       { names: ["xyz"], supermarkets: [], sort: "discount", limit: 5, check: false },
       { search: async () => ({ total: 0, rows: [] }), check }
     );
-    expect(results).toEqual([{ name: "xyz", items: [], found: null, suggestion: null }]);
+    expect(results).toEqual([{ name: "xyz", items: [], found: null, suggestion: null, category: null }]);
     expect(check).not.toHaveBeenCalled();
   });
 
