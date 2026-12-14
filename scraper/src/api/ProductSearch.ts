@@ -39,6 +39,8 @@ export interface SearchOptions {
   scope: SearchScope;
   limit: number;
   offset: number;
+  /** false: skip counting all matches (total is then the number of rows). */
+  withTotal?: boolean;
 }
 
 const MAX_QUERY_TOKENS = 8;
@@ -175,10 +177,13 @@ export async function searchProducts(
         ELSE 0 END)`;
   }
 
-  const countResult = await db.query(
-    `SELECT COUNT(*) AS total FROM products p ${CURRENT_DISCOUNT_JOIN} WHERE ${whereSql}`,
-    filterParams
-  );
+  const countResult =
+    options.withTotal === false
+      ? null
+      : await db.query(
+          `SELECT COUNT(*) AS total FROM products p ${CURRENT_DISCOUNT_JOIN} WHERE ${whereSql}`,
+          filterParams
+        );
 
   params.push(options.limit);
   const limitParam = `$${params.length}`;
@@ -196,7 +201,8 @@ export async function searchProducts(
     params
   );
 
-  return { total: parseInt(countResult.rows[0].total, 10), rows: result.rows };
+  const total = countResult ? parseInt(countResult.rows[0].total, 10) : result.rows.length;
+  return { total, rows: result.rows };
 }
 
 function toNumber(value: unknown): number | null {

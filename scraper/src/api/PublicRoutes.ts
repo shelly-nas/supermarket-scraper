@@ -20,6 +20,7 @@ import { BASKIT_CATEGORIES } from "../utils/BaskitCategory";
 import { findSameProducts } from "./SameProducts";
 import ImageProxy from "./ImageProxy";
 import { checkName } from "./NameCheck";
+import { lookupNames, parseLookup } from "./NameLookup";
 
 /**
  * Public, read-only API for consumer apps (e.g. Baskit).
@@ -227,6 +228,28 @@ router.get("/check-name", async (req: Request, res: Response) => {
   } catch (error: any) {
     serverLogger.error(`Public API: error checking name: ${error.message}`);
     res.status(500).json({ error: "Failed to check name" });
+  }
+});
+
+/**
+ * The offers of many names at once, with their name check (NameLookup.ts):
+ * Baskit opens a list or its favorites with one request.
+ *
+ * Body: { names: string[] (1..50), supermarkets?: ["dirk", ...], sort?: "unitPrice" | "discount",
+ * limit?: 1..10, check?: boolean (default true) }.
+ * Returns { results: [{ name, items, found, suggestion }] } in the order of the (distinct) names.
+ */
+router.post("/lookup", async (req: Request, res: Response) => {
+  const request = parseLookup(req.body);
+  if ("error" in request) {
+    res.status(400).json({ error: request.error });
+    return;
+  }
+  try {
+    res.status(200).json({ results: await lookupNames(dataManager.db, request) });
+  } catch (error: any) {
+    serverLogger.error(`Public API: error looking up names: ${error.message}`);
+    res.status(500).json({ error: "Failed to look up names" });
   }
 });
 

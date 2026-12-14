@@ -22,6 +22,7 @@ The admin API and the public API for consumer apps (Baskit), with data contracts
 | FR-004.14 | Public search SHALL support `scope=all` to include catalog products at their regular price | HIGH | ✅ Implemented |
 | FR-004.15 | Public API SHALL price a shopping list at every supermarket (`POST /compare`) | HIGH | ✅ Implemented |
 | FR-004.16 | Public API SHALL tell whether any shop sells something by a name, and suggest the name it probably meant when not (`GET /check-name`) | MEDIUM | ✅ Implemented |
+| FR-004.17 | Public API SHALL look up the offers and the name check of many names in one request (`POST /lookup`), so Baskit opens a list with one request | MEDIUM | ✅ Implemented |
 
 ## 5.5 API Data Contracts
 
@@ -175,6 +176,7 @@ index (migration 011), and `POST /compare` matches up to 8 list items at a time.
 | `GET /api/public/v1/images/:id` | The product's image through the cached image proxy (FR-008.6); `404` without image, `Cache-Control: public, max-age=604800`, `ETag` |
 | `POST /api/public/v1/compare` | Prices a shopping list at every supermarket (see below) |
 | `GET /api/public/v1/check-name?q=` | `{ query, found, suggestion }`: `found` when every word of `q` is in the name of a product sold anywhere (on offer or in the catalog). Otherwise `suggestion` is `q` with each unknown word replaced by the most similar word of similar product names (pg_trgm), only when that is sold; else `null`. Baskit marks list items and favorites with it (`api/NameCheck.ts`) |
+| `POST /api/public/v1/lookup` | The offers and name check of up to 50 names in one request (see below); Baskit uses it to open a list and its favorites (`api/NameLookup.ts`) |
 
 Search query parameters:
 
@@ -270,6 +272,30 @@ interface CompareResponse {
       match: "own" | "same" | "search" | null; // how the product was found
       lineTotal: number | null; // product.price * count
     }[];
+  }[];
+}
+```
+
+**Name lookup** - `POST /api/public/v1/lookup`
+
+Request: `{ names: string[], supermarkets?: ["dirk", ...] | "dirk,aldi", sort?: "unitPrice" | "discount", limit?: number, check?: boolean }`
+(1-50 non-empty names, each cut to 200 characters; duplicates are looked up once; `sort` defaults to
+`unitPrice`, `limit` 1-10 (default 10), `check` defaults to `true`; unknown supermarket keys are ignored,
+none means all). `400` for a missing, empty or too long `names` or a name that is not text.
+
+Per distinct name, in request order, `items` are exactly the first `limit` items of
+`GET /search?q=<name>&supermarket=...&sort=<sort>` (offers only, same item shape). With `check`, a
+name with `items` is `found` (it is sold) and any other name gets the answer of `GET /check-name`;
+without `check`, `found` and `suggestion` are `null`. Names are looked up 4 at a time; one failing
+query fails the request (`500`), so the client can fall back to `/search` and `/check-name`.
+
+```typescript
+interface LookupResponse {
+  results: {
+    name: string;                                // trimmed, as looked up
+    items: SearchResponse["items"];              // offers, best first by `sort`
+    found: boolean | null;                       // null without check
+    suggestion: string | null;
   }[];
 }
 ```
