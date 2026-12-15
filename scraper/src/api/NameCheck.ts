@@ -6,9 +6,13 @@ import PostgresDataContext from "../data/PostgresDataContext";
  * or favorite that can never match an offer, usually a typo.
  *
  * A name is found when every word of it appears in a product name, at any
- * shop, on offer or in the catalog (as search with scope "all"). A word that
- * appears nowhere is replaced by the most similar word of similar product
- * names (pg_trgm word similarity); without pg_trgm there is no suggestion.
+ * shop, on offer or in the catalog (as search with scope "all"). When not,
+ * the suggestion is the likeliest name that is sold as a whole: a word that appears nowhere is
+ * split into the two words that similar product names have ("blauwebessen" ->
+ * "blauwe bessen") or replaced by the most similar word of those names (pg_trgm
+ * word similarity), and when that is not sold either, a word nothing is like
+ * is left out ("Blauwebessen vriezer" -> "Blauwe bessen"). Without pg_trgm
+ * there is no suggestion.
  */
 
 export interface NameCheck {
@@ -76,6 +80,26 @@ export function closestWord(word: string, names: string[]): string | null {
   return best;
 }
 
+/**
+ * [word] as two words that follow each other in [names] ("blauwebessen" ->
+ * ["blauwe", "bessen"], also "kip-filet"); the most frequent split, or null.
+ */
+export function splitWord(word: string, names: string[]): [string, string] | null {
+  const plain = word.replace(/-/g, "");
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    const words = wordsOf(name);
+    for (let i = 0; i + 1 < words.length; i++) {
+      if (words[i].length >= 2 && words[i + 1].length >= 2 && words[i] + words[i + 1] === plain) {
+        const key = `${words[i]} ${words[i + 1]}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    }
+  }
+  const best = [...counts].sort((a, b) => b[1] - a[1])[0];
+  return best ? (best[0].split(" ") as [string, string]) : null;
+}
+
 /** [word] with the case of [like]: "Chocomle" -> "Chocomel". */
 function withCase(word: string, like: string): string {
   if (like === like.toUpperCase() && like !== like.toLowerCase()) return word.toUpperCase();
@@ -84,6 +108,7 @@ function withCase(word: string, like: string): string {
 }
 
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const SOLD = "(p.in_catalog = true OR EXISTS (SELECT 1 FROM discounts d WHERE d.product_id = p.id AND d.active AND d.expire_date > NOW()))";
 
 async function sold(db: PostgresDataContext, words: string[]): Promise<boolean> {
@@ -92,6 +117,14 @@ async function sold(db: PostgresDataContext, words: string[]): Promise<boolean> 
     `SELECT 1 FROM products p WHERE ${where.join(" AND ")} AND ${SOLD} LIMIT 1`,
     words.map((w) => `%${escapeLike(w)}%`)
   );
+  return result.rows.length > 0;
+}
+
+/** Whether a sold product has [word] as a word of its own ("vriezer" is only part of "Vriezerzakjes"). */
+async function soldAsWord(db: PostgresDataContext, word: string): Promise<boolean> {
+  const result = await db.query(`SELECT 1 FROM products p WHERE p.name ~* $1 AND ${SOLD} LIMIT 1`, [
+    `\\m${escapeRegex(word)}\\M`,
+  ]);
   return result.rows.length > 0;
 }
 
@@ -122,27 +155,65 @@ async function similarNames(db: PostgresDataContext, word: string): Promise<stri
   }
 }
 
+const notFound = (suggestion: string | null = null): NameCheck => ({ found: false, suggestion, category: null });
+
 export async function checkName(db: PostgresDataContext, name: string): Promise<NameCheck> {
   const words = wordsOf(name);
-  if (words.length === 0) return { found: false, suggestion: null, category: null };
+  if (words.length === 0) return notFound();
   if (await sold(db, words)) return { found: true, suggestion: null, category: await categoryOf(db, words) };
 
-  // Replace each word that is sold nowhere by its closest match.
+  // Per word what it can become: itself when sold, else its split or its closest word (none: nothing is like it).
   const original = name.split(/[^\p{L}\p{N}%'-]+/u).filter((w) => w.length > 0);
-  const fixed: string[] = [];
-  let changed = false;
+  const choices: (string | null)[] = [];
+  const fuzzy: number[] = [];
+  const alone: number[] = [];
+  const split: number[] = [];
   for (let i = 0; i < words.length; i++) {
+    const like = original[i] ?? words[i];
     if (await sold(db, [words[i]])) {
-      fixed.push(original[i] ?? words[i]);
+      choices.push(like);
+      alone.push(i);
       continue;
     }
-    const closest = closestWord(words[i], await similarNames(db, words[i]));
-    if (!closest) return { found: false, suggestion: null, category: null };
-    fixed.push(withCase(closest, original[i] ?? words[i]));
-    changed = true;
+    // "kip-filet" where the shops write "kipfilet".
+    const joined = words[i].replace(/-/g, "");
+    if (joined !== words[i] && (await sold(db, [joined]))) {
+      choices.push(withCase(joined, like));
+      split.push(i);
+      continue;
+    }
+    const similar = await similarNames(db, words[i]);
+    // A split has exactly the letters typed, so it goes before any similar word.
+    const parts = splitWord(words[i], similar);
+    const closest = closestWord(words[i], similar);
+    choices.push(parts ? withCase(parts.join(" "), like) : closest ? withCase(closest, like) : null);
+    if (parts) split.push(i);
+    else if (closest) fuzzy.push(i);
   }
-  const suggestion = fixed.join(" ");
-  // Only a suggestion that is itself sold, as a whole.
-  if (!changed || !(await sold(db, wordsOf(suggestion)))) return { found: false, suggestion: null, category: null };
-  return { found: false, suggestion, category: null };
+
+  // Leaves out the words in [left] and those nothing is like: at most half the words, never all but short ones.
+  // Best first: every word (fixed), then without the words nothing is like.
+  const without = (left: number[]): string | null => {
+    const kept = choices.filter((c, i): c is string => c !== null && !left.includes(i));
+    const dropped = words.length - kept.length;
+    if (kept.length === 0 || dropped > Math.floor(words.length / 2) || !kept.some((c) => c.length >= 4)) return null;
+    return kept.join(" ");
+  };
+  const asked = name.trim().toLowerCase();
+  /** The first candidate that is sold as a whole (and not the name itself). */
+  const firstSold = async (candidates: (string | null)[]) => {
+    for (const candidate of candidates) {
+      if (candidate && candidate.toLowerCase() !== asked && (await sold(db, wordsOf(candidate)))) return candidate;
+    }
+    return null;
+  };
+
+  const kept = await firstSold([choices.every((c) => c !== null) ? choices.join(" ") : null, without([])]);
+  if (kept) return notFound(kept);
+  // Then also without one word, the least certain first: a similar word, a word sold only inside
+  // another ("vriezer" in "Vriezerzakjes"), a word sold on its own, a split last (exact letters).
+  const inside: number[] = [];
+  const own: number[] = [];
+  for (const i of alone) ((await soldAsWord(db, words[i])) ? own : inside).push(i);
+  return notFound(await firstSold([...fuzzy, ...inside, ...own, ...split].map((i) => without([i]))));
 }
